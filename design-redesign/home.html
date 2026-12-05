@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cờ vua online</title>
+<link rel="stylesheet" href="mockups.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="home.html">
+    <span class="brand-logo"><img src="../apps/web/src/assets/pieces/bk.svg" alt="" width="27" height="27"></span>
+    <span>Cờ vua online</span>
+  </a>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Chuyển sang giao diện sáng">
+    <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>
+    <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg>
+  </button>
+</header>
+
+<main class="home-wrap">
+  <h1 class="home-title">Tạo phòng đấu mới</h1>
+  <p class="home-sub">Chọn thể thức và màu quân, rồi gửi link cho đối thủ.</p>
+
+  <span class="field-label" id="format-label">Thể thức</span>
+  <div class="format-grid" role="radiogroup" aria-labelledby="format-label">
+    <label class="format-card">
+      <input type="radio" name="format" value="bullet">
+      <span class="format-head">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></svg>
+        <span class="format-name">Bullet</span>
+      </span>
+      <span class="format-desc">Ván chớp nhoáng, mỗi bên 1 phút.</span>
+      <span class="sub-chips"><span class="sub-chip on">1+0</span></span>
+    </label>
+    <label class="format-card">
+      <input type="radio" name="format" value="blitz" checked>
+      <span class="format-head">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2" /><line x1="12" x2="15" y1="14" y2="11" /><circle cx="12" cy="14" r="8" /></svg>
+        <span class="format-name">Blitz</span>
+      </span>
+      <span class="format-desc">Ván nhanh, đủ thời gian tính toán.</span>
+      <span class="sub-chips"><span class="sub-chip on">3+2</span><span class="sub-chip">5+0</span></span>
+    </label>
+    <label class="format-card">
+      <input type="radio" name="format" value="rapid">
+      <span class="format-head">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14" /><path d="M5 2h14" /><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" /><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></svg>
+        <span class="format-name">Rapid</span>
+      </span>
+      <span class="format-desc">Ván chậm, chơi chắc từng nước.</span>
+      <span class="sub-chips"><span class="sub-chip on">10+0</span><span class="sub-chip">15+10</span></span>
+    </label>
+  </div>
+
+  <span class="field-label" id="color-label">Màu quân của bạn</span>
+  <div class="segmented" role="radiogroup" aria-labelledby="color-label">
+    <label><input type="radio" name="color" value="white">Trắng</label>
+    <label><input type="radio" name="color" value="random" checked>Ngẫu nhiên</label>
+    <label><input type="radio" name="color" value="black">Đen</label>
+  </div>
+
+  <div class="home-actions">
+    <a class="btn btn-primary btn-block" href="waiting.html">Tạo phòng</a>
+    <a class="btn btn-secondary btn-block" href="board.html">Chơi tại chỗ</a>
+  </div>
+</main>
+<script src="mockups.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Caddy: phục vụ web tĩnh + HTTPS tự động (Let's Encrypt) cho tên miền
+# {$DOMAIN}, reverse proxy /api và /socket.io về server game (service app).
+# Web và server cùng một origin nên cookie session SameSite=Lax gửi được
+# bình thường, không cần sửa CORS.
+{$DOMAIN} {
+  root * /srv
+  encode gzip
+
+  @api path /api/* /socket.io/* /health
+  reverse_proxy @api app:3001
+
+  # SPA: file tĩnh có thì trả file, còn lại trả index.html cho router.
+  try_files {path} /index.html
+  file_server
+}

@@ -1,0 +1,23 @@
+# PostgreSQL cho web cờ vua online (Giai đoạn 2).
+# Chỉ chạy database bằng Docker; web và server vẫn chạy bằng npm như README.
+# Mật khẩu bên dưới chỉ dùng cho môi trường dev trên máy cá nhân, đổi khi
+# triển khai thật.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: covua
+      POSTGRES_PASSWORD: covua-dev-pass
+      POSTGRES_DB: co_vua_online
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U covua -d co_vua_online"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:

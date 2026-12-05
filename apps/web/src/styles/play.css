@@ -1,0 +1,1180 @@
+/* Bố cục ván đấu (Bước 2): bàn cờ cao gần hết màn hình, cột phải một
+   khối liền. Desktop 2 cột, mobile 1 cột với thanh nút dính đáy. */
+
+/* ---------- Bố cục chung ---------- */
+.play-layout {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.play-board-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.play-side {
+  width: 360px;
+  min-width: 0;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel-divider {
+  height: 1px;
+  background: var(--border);
+  flex: none;
+}
+
+/* Desktop: cột phải cuộn trong khung riêng để trang không cuộn dọc.
+   Chiều cao khung = viewport trừ header 56 + padding app-main 48 +
+   padding play-layout 48. */
+@media (min-width: 641px) {
+  .play-side {
+    max-height: calc(100dvh - 152px);
+    overflow-y: auto;
+  }
+}
+
+/* ---------- Đồng hồ ---------- */
+.clock-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-left: 3px solid transparent;
+  flex: none;
+}
+
+.clock-row .clock-time {
+  margin-left: auto;
+}
+
+.clock-row.active {
+  border-left-color: var(--accent);
+}
+
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-left: 3px solid transparent;
+  flex: none;
+  width: 100%;
+}
+
+.clock-active {
+  border-left-color: var(--accent);
+}
+
+.clock-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.color-dot {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+}
+
+.color-dot.white {
+  background: #f2f3f4;
+}
+
+.color-dot.black {
+  background: #17191c;
+}
+
+.clock-name-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.clock-name {
+  display: block;
+  font-weight: var(--font-weight-semibold);
+  font-size: 15px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.clock-sub {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.clock-time {
+  font-family: var(--font-mono);
+  font-size: 32px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+/* Đồng hồ dưới 20 giây đổi sang đỏ (chữ đỏ đã đo tương phản). */
+.clock-low .clock-time {
+  color: var(--danger-text);
+}
+
+.clock-low {
+  border-left-color: var(--danger);
+}
+
+/* ---------- Quân đã ăn: chip nền trung tính bao quanh cả hàng + điểm ---------- */
+.captured-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  margin-left: 6px;
+}
+
+.captured-chip {
+  display: flex;
+  align-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 8px 2px 6px;
+}
+
+.captured-row img {
+  width: 20px;
+  height: 20px;
+  margin-left: -4px;
+  display: block;
+}
+
+.captured-row img:first-child {
+  margin-left: 0;
+}
+
+.captured-score {
+  font-size: 14px;
+  font-weight: var(--font-weight-bold);
+  margin-left: 4px;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+/* ---------- Dải trạng thái trong panel: xin hòa / mất mạng ---------- */
+.state-strip {
+  flex: none;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.strip-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.strip-text .icon {
+  color: var(--accent-text);
+  flex: none;
+}
+
+.strip-text .countdown {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.strip-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.strip-actions .btn {
+  flex: 1;
+  min-height: 44px;
+  line-height: 42px;
+  padding: 0 12px;
+}
+
+/* Dải đối thủ mất kết nối: một dòng gọn trong luồng cột phải, không che
+   danh sách nước, không đẩy bàn cờ. */
+.offline-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 4px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  flex-shrink: 0;
+}
+
+.offline-strip .icon {
+  color: var(--accent-text);
+  flex: none;
+}
+
+.offline-strip .countdown {
+  margin-left: auto;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---------- Tabs Nước đi / Chat ---------- */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+
+.tab-btn {
+  flex: 1;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  padding: 0 8px;
+}
+
+.tab-btn[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.tab-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Tiêu đề "Nước đi" thường: chỉ hiện trên mobile. */
+.moves-title {
+  display: none;
+}
+
+/* ---------- Danh sách nước đi ---------- */
+.move-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.move-list table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.move-list td {
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+.move-list td.move-num {
+  width: 40px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-list .move-san {
+  display: inline-block;
+  padding: 7px 12px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  border-radius: 4px;
+}
+
+.move-list .move-san.current {
+  background: var(--accent-soft);
+  font-weight: var(--font-weight-bold);
+}
+
+.move-list-empty {
+  padding: 12px 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ---------- Chat trong tab ---------- */
+.chat-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 120px;
+}
+
+.chat-msg {
+  max-width: 88%;
+}
+
+.chat-msg .who {
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.chat-msg .bubble {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 15px;
+}
+
+.chat-msg.mine {
+  align-self: flex-end;
+}
+
+.chat-msg.mine .bubble {
+  background: var(--accent-soft-solid);
+  border-color: var(--accent);
+}
+
+.chat-box {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.chat-box input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  padding: 0 12px;
+}
+
+.chat-box input[type="text"]::placeholder {
+  color: var(--muted);
+}
+
+/* ---------- Hàng nút hành động trong panel ---------- */
+.panel-actions {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* Hàng hủy ván: chỉ hiện khi mỗi bên chưa đủ một nước (ply < 2). */
+.panel-abort {
+  flex: none;
+  padding: 0 16px 12px;
+}
+
+/* ---------- Thẻ phụ trong panel (chọn thể thức, xem) ---------- */
+.play-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: var(--space-3);
+}
+
+.play-card h2 {
+  margin-top: 0;
+  font-size: 18px;
+}
+
+/* ---------- Dòng trạng thái dưới bàn cờ ---------- */
+.turn-line {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ---------- Kết quả ván đấu ---------- */
+.result-banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.result-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px 16px 0;
+}
+
+.result-head .icon-btn {
+  margin-left: auto;
+}
+
+.result-title {
+  font-size: 24px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+}
+
+.result-reason {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 0;
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--accent-text);
+}
+
+.result-reason .icon {
+  color: var(--accent-text);
+}
+
+.result-score {
+  padding: 8px 16px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.result-moves {
+  padding: 8px 0 4px;
+  overflow-y: auto;
+}
+
+.result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+
+.result-actions .btn {
+  min-height: 52px;
+}
+
+.restore-bar {
+  flex: none;
+  padding: 12px 16px;
+}
+
+.restore-bar .btn {
+  width: 100%;
+}
+
+/* ---------- Chờ đối thủ ---------- */
+.side-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.wait-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+}
+
+.wait-status .icon {
+  color: var(--accent-text);
+}
+
+.wait-title {
+  display: block;
+  font-size: 17px;
+  font-weight: var(--font-weight-bold);
+}
+
+.wait-sub {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.invite-block {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.invite-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.invite-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 12px;
+  resize: none;
+  overflow: hidden;
+  /* Xuống dòng để hiển thị đủ URL, không cắt bằng dấu ... (E16). */
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* ---------- Trang chủ ---------- */
+.home-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 24px 32px;
+}
+
+.home-title {
+  font-size: 22px;
+  font-weight: var(--font-weight-bold);
+  margin: 0 0 4px;
+}
+
+.home-sub {
+  color: var(--muted);
+  font-size: 15px;
+  margin: 0 0 28px;
+}
+
+.format-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.format-card {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--text);
+  min-height: 148px;
+  text-align: left;
+  font-family: inherit;
+}
+
+.format-card[aria-pressed="true"] {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft-solid);
+  padding: 15px;
+}
+
+.format-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.format-head .icon {
+  color: var(--accent-text);
+}
+
+.format-name {
+  font-size: 17px;
+  font-weight: var(--font-weight-bold);
+}
+
+.format-desc {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+
+.sub-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sub-chip {
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 8px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  min-height: 28px;
+}
+
+.sub-chip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.segmented {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 28px;
+  background: var(--surface);
+}
+
+.segmented .btn {
+  flex: 1;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  min-height: 48px;
+  line-height: 48px;
+  padding: 0;
+}
+
+.segmented .btn + .btn {
+  border-left: 1px solid var(--border);
+}
+
+.segmented .btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.home-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-actions .btn {
+  min-height: 52px;
+}
+
+.home-error {
+  color: var(--danger-text);
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+
+/* ---------- Thanh nút dính đáy (chỉ mobile) ---------- */
+.bottom-bar {
+  display: none;
+}
+
+/* Tấm chat trượt từ dưới (chỉ mobile). */
+.chat-sheet {
+  display: none;
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 640px) {
+  .app-header {
+    padding: 0 12px;
+  }
+
+  .app-brand {
+    font-size: 16px;
+  }
+
+  .app-main {
+    padding: 0;
+  }
+
+  .home-wrap {
+    padding: 16px 16px 24px;
+  }
+
+  .home-title {
+    font-size: 20px;
+  }
+
+  .home-sub {
+    margin-bottom: 20px;
+  }
+
+  .format-grid {
+    grid-template-columns: 1fr;
+    margin-bottom: 24px;
+  }
+
+  .format-card {
+    min-height: 0;
+    padding: 14px 16px;
+  }
+
+  .format-card[aria-pressed="true"] {
+    padding: 13px 15px;
+  }
+
+  .format-desc {
+    margin-bottom: 12px;
+  }
+
+  .play-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 12px 12px 84px;
+    max-width: none;
+  }
+
+  .play-board-col {
+    order: 2;
+  }
+
+  .play-side {
+    width: 100%;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  /* Panel thành các khối rời có thứ tự riêng trên mobile. */
+  .panel {
+    display: contents;
+  }
+
+  .panel > .clock-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .clock-row.opp {
+    order: 1;
+    margin-bottom: 12px;
+  }
+
+  .clock-row.own {
+    order: 3;
+    margin-top: 12px;
+  }
+
+  .panel > .tabs {
+    display: none;
+  }
+
+  .panel > .moves-title {
+    display: block;
+    order: 4;
+    margin-top: 12px;
+    padding: 12px 16px 0;
+    font-size: 15px;
+    font-weight: var(--font-weight-bold);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+  }
+
+  .panel > .tab-panel {
+    order: 5;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 6px 6px;
+  }
+
+  .panel > .chat-panel {
+    display: none;
+  }
+
+  /* Dải nước đi ngang: 1 hàng duy nhất, cuộn ngang tới nước mới nhất. */
+  .move-list {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 10px 12px;
+  }
+
+  .move-list table,
+  .move-list tbody,
+  .move-list tr {
+    display: contents;
+  }
+
+  .move-list td {
+    padding: 0;
+  }
+
+  .move-list td.move-num {
+    width: auto;
+    margin-left: 12px;
+    padding: 6px 0;
+    flex: none;
+  }
+
+  .move-list td.move-num:first-child {
+    margin-left: 0;
+  }
+
+  .move-list .move-san {
+    padding: 6px 7px;
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .panel > .state-strip {
+    order: 1;
+    margin-bottom: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .panel > .offline-strip {
+    order: 1;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .panel > .panel-actions {
+    display: none;
+  }
+
+  .panel > .panel-divider {
+    display: none;
+  }
+
+  .panel > .side-stack,
+  .panel > .result-banner {
+    order: 4;
+  }
+
+  .panel > .restore-bar {
+    order: 4;
+    margin-top: 12px;
+    padding: 0;
+  }
+
+  .panel > .panel-abort {
+    order: 4;
+    margin-top: 12px;
+    padding: 0;
+  }
+
+  /* Kết thúc ván ở 390px: thu gọn để cả "Đấu lại" và "Xem bàn cờ" đều nằm
+     trong khung hình ban đầu, không cần cuộn. Dòng "Ván đã kết thúc" thừa
+     vì bảng kết quả đã nói rõ, nên ẩn khi bảng kết quả hiện. */
+  .play-layout:has(.result-banner) .turn-line {
+    display: none;
+  }
+
+  .panel > .result-banner {
+    margin-top: 8px;
+  }
+
+  .result-head {
+    padding-top: 10px;
+  }
+
+  .result-title {
+    font-size: 20px;
+  }
+
+  .result-reason {
+    padding-top: 6px;
+  }
+
+  .result-score {
+    padding-top: 4px;
+  }
+
+  .result-moves {
+    padding-top: 2px;
+    padding-bottom: 0;
+  }
+
+  .result-actions {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .result-actions .btn {
+    min-height: 48px;
+  }
+
+  .panel > .side-stack {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-top: 12px;
+  }
+
+  .clock-time {
+    font-size: 28px;
+  }
+
+  .wait-status,
+  .invite-block {
+    padding: 12px 16px;
+  }
+
+  .bottom-bar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+
+  .bottom-bar .action-btn {
+    border: none;
+    min-height: 48px;
+  }
+
+  body.chat-open {
+    overflow: hidden;
+  }
+
+  body.chat-open .chat-sheet {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    height: 62vh;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 12px 12px 0 0;
+  }
+
+  .chat-sheet-head {
+    display: flex;
+    align-items: center;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    flex: none;
+  }
+
+  .chat-sheet-head .icon-btn {
+    margin-left: auto;
+  }
+
+  .chat-sheet-head h2 {
+    font-size: 16px;
+    font-weight: var(--font-weight-bold);
+    margin: 0;
+  }
+
+  .chat-sheet .chat-list {
+    min-height: 0;
+  }
+
+  .turn-line {
+    order: 6;
+  }
+}
+
+/* ---------- Tìm trận ngẫu nhiên (trang chủ) ---------- */
+.match-section {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.match-title {
+  font-size: 18px;
+  font-weight: var(--font-weight-bold);
+  margin: 0 0 4px;
+}
+
+.match-sub {
+  color: var(--muted);
+  font-size: 15px;
+  margin: 0 0 16px;
+}
+
+.match-status {
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+  margin: 0 0 16px;
+}
+
+/* ---------- Xem lại ván ---------- */
+.review-side {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  align-self: start;
+}
+
+.review-players {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.review-player {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.review-player-name {
+  font-weight: var(--font-weight-semibold);
+  font-size: 15px;
+  min-width: 0;
+}
+
+.review-player-rating {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.review-meta {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.review-meta p {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.review-meta p:first-child {
+  color: var(--text);
+  font-weight: var(--font-weight-semibold);
+  font-size: 15px;
+}
+
+.review-moves {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  min-height: 0;
+}
+
+.review-moves-title {
+  display: block;
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+  padding: 0 0 8px;
+}
+
+.review-moves .move-list {
+  max-height: 320px;
+}
+
+.review-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-nav .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.review-ply {
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  /* Trang xem lại: bàn cờ + nút Trước/Sau lên trước, panel sau. */
+  .review-layout {
+    padding-bottom: 24px;
+  }
+
+  .review-layout .play-board-col {
+    order: 1;
+  }
+
+  .review-layout .play-side {
+    order: 2;
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  .review-layout .turn-line {
+    order: 6;
+  }
+
+  .review-moves .move-list {
+    max-height: 220px;
+  }
+}

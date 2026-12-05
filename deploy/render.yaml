@@ -1,0 +1,23 @@
+# Blueprint Render: một Web Service free chạy cả web lẫn server game trên
+# cùng origin (server tự phục vụ web đã build), database Neon free.
+# Dùng: render.com → New → Blueprint → chọn repo này.
+# DATABASE_URL phải điền tay trên dashboard (chuỗi kết nối Neon, xem
+# README-RENDER.md) — không commit chuỗi thật vào repo.
+services:
+  - type: web
+    name: co-vua-online
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: node apps/server/dist/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: FIRST_MOVE_TIMEOUT_MS
+        value: "30000"
+      - key: DATABASE_URL
+        sync: false
