@@ -137,7 +137,28 @@
   height: 64px;
   pointer-events: none;
   z-index: 10;
-  transform: translate(-50%, -50%);
+  /* Vị trí đặt bằng transform translate3d trong Chessboard (không dùng
+     left/top để tránh layout thrash theo mỗi pixel kéo). */
+  will-change: transform;
+}
+
+/* Quân vừa đi: trượt từ ô đầu tới ô đích trong ~140ms. */
+.move-anim-piece {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+  transition: transform 140ms ease;
+  will-change: transform;
+}
+
+.move-anim-piece img {
+  width: 88%;
+  height: 88%;
 }
 
 .drag-piece img {
@@ -180,6 +201,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .square .piece-img {
+    transition: none;
+  }
+  .move-anim-piece {
     transition: none;
   }
 }

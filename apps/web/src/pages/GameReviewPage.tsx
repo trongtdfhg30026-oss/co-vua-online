@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ChessGame, getTimeControl } from "@co-vua/shared";
 import type { ReviewGame } from "../lib/api";
@@ -62,12 +62,17 @@ export function GameReviewPage(): React.JSX.Element {
     }
   }, [game]);
 
+  // Giữ thế cờ tốt cuối cùng khi chơi lại lịch sử lỗi, thay vì lặng lẽ
+  // nhảy về bàn đầu trong lúc xem lại.
+  const lastGoodShownRef = useRef<ChessGame>(new ChessGame());
   const shownGame = useMemo(() => {
-    if (!game) return new ChessGame();
+    if (!game) return lastGoodShownRef.current;
     try {
-      return ChessGame.fromMoves(game.moves.slice(0, ply));
+      const g = ChessGame.fromMoves(game.moves.slice(0, ply));
+      lastGoodShownRef.current = g;
+      return g;
     } catch {
-      return new ChessGame();
+      return lastGoodShownRef.current;
     }
   }, [game, ply]);
 

@@ -85,6 +85,21 @@ export function OnlineGamePage(): React.JSX.Element {
   const [chatError, setChatError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [clocks, setClocks] = useState({ w: 0, b: 0 });
+  // Nước đi lạc quan: hiện ngay trên bàn trước khi server xác nhận; nếu
+  // server từ chối thì hoàn lại đúng thế cờ (xóa optimistic).
+  const [optimistic, setOptimistic] = useState<{ san: string; ply: number } | null>(null);
+  const optimisticRef = useRef<{ san: string; ply: number } | null>(null);
+  const optimisticTimeoutRef = useRef<number | undefined>(undefined);
+  // Thế cờ tốt cuối cùng chơi lại được: dùng khi lịch sử từ server lỗi,
+  // thay vì lặng lẽ nhảy về bàn đầu.
+  const lastGoodGameRef = useRef<ChessGame>(new ChessGame());
+  const replayErrorRef = useRef(false);
+
+  const clearOptimistic = useCallback(() => {
+    optimisticRef.current = null;
+    setOptimistic(null);
+    window.clearTimeout(optimisticTimeoutRef.current);
+  }, []);
   const [tab, setTab] = useState<"moves" | "chat">("moves");
   const [chatSheetOpen, setChatSheetOpen] = useState(false);
 
@@ -99,14 +114,45 @@ export function OnlineGamePage(): React.JSX.Element {
   // phòng khi chưa có token lưu (ví dụ ván random vừa tạo).
   const myColor = getStoredToken(gameId)?.color ?? state?.myColor ?? null;
 
+  // Nước lạc quan chỉ ghép vào khi server CHƯA xác nhận nó (state.ply còn
+  // nhỏ hơn ply của nước đó). Ghép vô điều kiện sẽ nhân đôi nước vừa được
+  // server xác nhận (state.moves đã có SAN đó) -> chơi lại lỗi -> hiện
+  // nhầm dải báo lỗi đồng bộ dù ván vẫn đúng.
+  const displayMoves = useMemo(() => {
+    if (!state) return [] as string[];
+    return optimistic && state.ply < optimistic.ply
+      ? [...state.moves, optimistic.san]
+      : state.moves;
+  }, [state, optimistic]);
+
   const localGame = useMemo(() => {
-    if (!state) return new ChessGame();
     try {
-      return ChessGame.fromMoves(state.moves);
+      const g = ChessGame.fromMoves(displayMoves);
+      lastGoodGameRef.current = g;
+      replayErrorRef.current = false;
+      return g;
     } catch {
-      return new ChessGame();
+      // Không lặng lẽ về bàn đầu: giữ thế cờ tốt cuối cùng đã chơi lại được.
+      replayErrorRef.current = true;
+      return lastGoodGameRef.current;
     }
+  }, [displayMoves]);
+
+  // Báo rõ khi lịch sử từ server không chơi lại được (thay vì im lặng).
+  // Dải báo này có state riêng và tự mất khi một gameState sau chơi lại
+  // được — không dùng chung errorMsg (dải đó dính tới khi người dùng bấm
+  // Đóng, nên một lỗi thoáng qua sẽ ở lại mãi trên màn hình).
+  const [replayError, setReplayError] = useState(false);
+  useEffect(() => {
+    setReplayError(replayErrorRef.current);
   }, [state]);
+
+  // Server đã xác nhận nước lạc quan (ply đã tiến): bỏ cờ chờ.
+  useEffect(() => {
+    if (optimisticRef.current && state && state.ply >= optimisticRef.current.ply) {
+      clearOptimistic();
+    }
+  }, [state, clearOptimistic]);
   const moves = localGame.historyVerbose();
   const captured = capturedPieces(localGame);
   const lastMoveVerbose = moves[moves.length - 1];
@@ -233,30 +279,66 @@ export function OnlineGamePage(): React.JSX.Element {
   }, [gameId, guestId, navigate]);
 
   const sendMove = useCallback(
-    (move: { from: string; to: string; promotion?: "q" | "r" | "b" | "n" | undefined }): void => {
-    const socket = socketRef.current;
-    const s = stateRef.current;
-    const stored = getStoredToken(gameId);
-    if (!socket || !s || !stored || !myColor) return;
-    socket.emit(
-      "move",
-      {
-        gameId,
-        guestId,
-        token: stored.token,
-        ply: s.ply,
-        from: move.from,
-        to: move.to,
-        promotion: move.promotion,
-      },
-      (res: { ok: boolean; error?: string }) => {
-        if (!res.ok) {
-          setErrorMsg(`Nước đi bị từ chối: ${res.error ?? "lỗi không rõ"}.`);
-        }
-      },
-    );
+    (move: { from: string; to: string; promotion?: "q" | "r" | "b" | "n" | undefined }): boolean => {
+      const socket = socketRef.current;
+      const s = stateRef.current;
+      const stored = getStoredToken(gameId);
+      if (!socket || !s || !stored || !myColor) {
+        setErrorMsg("Không gửi được nước đi: đang mất kết nối với server. Thử lại sau khi kết nối lại.");
+        return false;
+      }
+      // Hiện nước đi ngay (optimistic UI), không chờ server trả gameState.
+      let san: string | null = null;
+      try {
+        const probe = ChessGame.fromMoves(s.moves);
+        const moveArg: { from: string; to: string; promotion?: "q" | "r" | "b" | "n" } = {
+          from: move.from,
+          to: move.to,
+        };
+        // Không gán promotion: undefined tường minh (exactOptionalPropertyTypes).
+        if (move.promotion !== undefined) moveArg.promotion = move.promotion;
+        san = probe.move(moveArg)?.san ?? null;
+      } catch {
+        san = null;
+      }
+      if (san) {
+        const pending = { san, ply: s.ply + 1 };
+        optimisticRef.current = pending;
+        setOptimistic(pending);
+        window.clearTimeout(optimisticTimeoutRef.current);
+        optimisticTimeoutRef.current = window.setTimeout(() => {
+          // Quá 5s server chưa xác nhận: hoàn lại thế cờ, không để nước "ma".
+          if (
+            optimisticRef.current &&
+            stateRef.current &&
+            stateRef.current.ply < optimisticRef.current.ply
+          ) {
+            clearOptimistic();
+            setErrorMsg("Máy chủ chưa xác nhận nước đi, đã hoàn lại thế cờ. Kiểm tra mạng rồi đi lại.");
+          }
+        }, 5000);
+      }
+      socket.emit(
+        "move",
+        {
+          gameId,
+          guestId,
+          token: stored.token,
+          ply: s.ply,
+          from: move.from,
+          to: move.to,
+          promotion: move.promotion,
+        },
+        (res: { ok: boolean; error?: string }) => {
+          if (!res.ok) {
+            clearOptimistic();
+            setErrorMsg(`Nước đi bị từ chối: ${res.error ?? "lỗi không rõ"}.`);
+          }
+        },
+      );
+      return true;
     },
-    [gameId, guestId, myColor],
+    [gameId, guestId, myColor, clearOptimistic],
   );
 
   // Tự gửi premove khi tới lượt, nếu còn hợp lệ.
@@ -282,8 +364,9 @@ export function OnlineGamePage(): React.JSX.Element {
     promotion?: "q" | "r" | "b" | "n",
   ): boolean {
     if (!state || state.turn !== myColor || !myColor) return false;
-    sendMove({ from, to, promotion });
-    return true;
+    // Trả đúng kết quả gửi: false thì Chessboard giữ nguyên lựa chọn thay
+    // vì bỏ chọn im lặng khiến người dùng tưởng "bấm không ăn".
+    return sendMove({ from, to, promotion });
   }
 
   function emitSimple(
@@ -292,8 +375,23 @@ export function OnlineGamePage(): React.JSX.Element {
   ): void {
     const socket = socketRef.current;
     const stored = getStoredToken(gameId);
-    if (!socket || !stored) return;
-    socket.emit(event, { gameId, guestId, token: stored.token, ...extra }, () => undefined);
+    if (!socket || !stored) {
+      setErrorMsg("Không gửi được yêu cầu: đang mất kết nối với server.");
+      return;
+    }
+    socket.emit(
+      event,
+      { gameId, guestId, token: stored.token, ...extra },
+      (res: { ok: boolean; error?: string } | undefined) => {
+        if (res && !res.ok) {
+          const reason =
+            res.error === "rate-limited"
+              ? "Bạn thao tác quá nhanh, thử lại sau giây lát."
+              : "Máy chủ từ chối yêu cầu.";
+          setErrorMsg(`Không thực hiện được: ${reason}`);
+        }
+      },
+    );
   }
 
   function sendChat(): void {
@@ -375,7 +473,10 @@ export function OnlineGamePage(): React.JSX.Element {
   const ownScore =
     orientation === "w" ? captured.materialDiffWhite : -captured.materialDiffWhite;
   const canAbort = isPlayer && state.status === "playing" && state.ply < 2;
-  const showGamePanel = state.status !== "waiting" && !showResult;
+  // Panel (đồng hồ, tab nước đi/chat, nút điều khiển) phải ở lại cả sau
+  // khi ván kết thúc: ẩn nó cùng bảng kết quả thì người chơi mất luôn tab
+  // Chat và danh sách nước đi, chỉ còn cách bấm "Xem bàn cờ" mới lấy lại.
+  const showGamePanel = state.status !== "waiting";
 
   const chatLog = (
     <div className="chat-list" aria-label="Tin nhắn trong ván">
@@ -470,6 +571,20 @@ export function OnlineGamePage(): React.JSX.Element {
                   type="button"
                   className="btn btn-secondary btn-small"
                   onClick={() => setErrorMsg(null)}
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {replayError ? (
+            <div className="state-strip" role="alert">
+              <span className="strip-text">Không đồng bộ được nước đi từ server nên đang giữ thế cờ cuối cùng đã nhận. Tải lại trang nếu bàn cờ không khớp với đối thủ.</span>
+              <div className="strip-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  onClick={() => setReplayError(false)}
                 >
                   Đóng
                 </button>
@@ -810,7 +925,11 @@ export function OnlineGamePage(): React.JSX.Element {
         />
       ) : null}
       {drawOfferedByOpponent ? (
-        <Dialog title="Đối thủ xin hòa" onClose={() => emitSimple("respondDraw", { accept: false })}>
+        <Dialog
+          title="Đối thủ xin hòa"
+          dismissable={false}
+          onClose={() => emitSimple("respondDraw", { accept: false })}
+        >
           <p>Đối thủ xin hòa. Bạn có đồng ý không?</p>
           <div className="dialog-actions">
             <button

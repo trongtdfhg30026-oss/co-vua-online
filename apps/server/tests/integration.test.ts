@@ -215,6 +215,56 @@ describe("Giai đoạn 2: phòng online", () => {
     }
   });
 
+  it("tạo phòng màu Ngẫu nhiên: người tạo vào phòng vẫn chờ, không tự đấu với chính mình", async () => {
+    const server = await startServer();
+    try {
+      const creatorGuest = `guest-creator-${Math.random().toString(36).slice(2, 8)}`;
+      const creator = track(connectClient(server.port));
+      await waitForConnect(creator.socket);
+      const created = await emitAck(creator.socket, "createGame", {
+        guestId: creatorGuest,
+        timeControlId: "10+0",
+        colorChoice: "random",
+      });
+      expect(created.ok).toBe(true);
+      // Màu đã bốc thăm ngay khi tạo (w hoặc b), không còn null.
+      expect(created.color === "w" || created.color === "b").toBe(true);
+      const gameId = created.gameId as string;
+      const creatorColor = created.color as "w" | "b";
+      // Người tạo vào phòng của mình: vẫn chờ đối thủ, chưa bắt đầu.
+      // State tới qua sự kiện gameState, không nằm trong ack của joinGame.
+      const joined = await emitAck(creator.socket, "joinGame", {
+        gameId,
+        guestId: creatorGuest,
+        token: created.token,
+      });
+      expect(joined.ok).toBe(true);
+      expect(joined.color).toBe(creatorColor);
+      const waiting = await waitForState(creator, (s) => s.status === "waiting");
+      expect(waiting.status).toBe("waiting");
+      // Hồi quy: trước bản sửa, lần join này ngồi người tạo vào cả hai ghế
+      // và ván tự chuyển sang playing với ply 0.
+      const { rows } = await adminPool.query(
+        `SELECT status, "whiteGuestId", "blackGuestId" FROM "Game" WHERE id = $1`,
+        [gameId],
+      );
+      expect(rows[0].status).toBe("waiting");
+      expect([rows[0].whiteGuestId, rows[0].blackGuestId].filter(Boolean)).toHaveLength(1);
+      // Đối thủ vào bằng link mời: ván bắt đầu, hai màu khác nhau.
+      const oppGuest = `guest-opp-${Math.random().toString(36).slice(2, 8)}`;
+      const opp = track(connectClient(server.port));
+      await waitForConnect(opp.socket);
+      const joinedOpp = await emitAck(opp.socket, "joinGame", { gameId, guestId: oppGuest });
+      expect(joinedOpp.ok).toBe(true);
+      expect(joinedOpp.color).not.toBe(creatorColor);
+      const playingOpp = await waitForState(opp, (s) => s.status === "playing");
+      expect(playingOpp.status).toBe("playing");
+      await waitForState(creator, (s) => s.status === "playing");
+    } finally {
+      await server.close();
+    }
+  });
+
   it("nước đi sai, sai lượt và gửi trùng ply đều bị từ chối", async () => {
     const server = await startServer();
     try {

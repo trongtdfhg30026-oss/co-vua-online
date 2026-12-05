@@ -43,7 +43,7 @@ export function disconnectTimeoutFor(timeControlId: string): number {
 
 export interface CreateResult {
   gameId: string;
-  color: Color | null;
+  color: Color;
   token: string;
   timeControlId: string;
 }
@@ -596,7 +596,14 @@ export class GameManager {
     const token = generatePlayerToken();
     const tokenHash = hashToken(token);
     const initialMs = tc.baseMinutes * 60000;
-    const color: Color | null = colorChoice === "random" ? null : colorChoice;
+    // "Ngẫu nhiên" bốc thăm NGAY khi tạo phòng và ngồi ghế luôn cho người
+    // tạo. Trước đây màu random để null tới lúc có người vào: người tạo vào
+    // phòng của chính mình lại rơi vào nhánh bốc thăm ở joinGame, bị ngồi
+    // cả hai ghế và ván tự bắt đầu với chính mình (không link mời, không
+    // ai vào được nữa). Bốc thăm sớm không đổi gì với người dùng: màu vẫn
+    // ngẫu nhiên, chỉ biết sớm hơn.
+    const color: Color =
+      colorChoice === "random" ? (Math.random() < 0.5 ? "w" : "b") : colorChoice;
     const rated = options?.rated === true;
     const whiteUserId = options?.whiteUserId ?? null;
     const blackUserId = options?.blackUserId ?? null;
@@ -812,6 +819,11 @@ export class GameManager {
       const newTokenHash = hashToken(newToken);
       let color: Color;
       if (game.whiteGuestId === null && game.blackGuestId === null) {
+        // Phòng cũ (tạo trước bản sửa bốc thăm ở createGame) chưa ngồi ghế
+        // nào: người tạo vào lại chỉ chờ, KHÔNG được tự đấu với chính mình.
+        if (guestId === game.creatorGuestId) {
+          return { color: null, token: null, state: this.buildState(game, now, null) };
+        }
         // Người tạo chọn ngẫu nhiên: bốc thăm màu khi đủ 2 người.
         const creatorColor: Color = Math.random() < 0.5 ? "w" : "b";
         color = opposite(creatorColor);

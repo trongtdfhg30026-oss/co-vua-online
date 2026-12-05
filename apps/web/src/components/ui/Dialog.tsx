@@ -4,15 +4,23 @@ interface DialogProps {
   title: string;
   children: ReactNode;
   onClose: () => void;
+  /**
+   * false: bấm nền ngoài/Esc không đóng hộp — dùng cho hộp mà người dùng
+   * bắt buộc phải chọn một nút (vd xin hòa: bấm nền vô tình = từ chối im
+   * lặng là lỗi). Mặc định true.
+   */
+  dismissable?: boolean;
 }
 
-export function Dialog({ title, children, onClose }: DialogProps): React.JSX.Element {
+export function Dialog({ title, children, onClose, dismissable = true }: DialogProps): React.JSX.Element {
   return (
     <div
       className="dialog-backdrop"
-      onClick={onClose}
+      onClick={() => {
+        if (dismissable) onClose();
+      }}
       onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
+        if (event.key === "Escape" && dismissable) onClose();
       }}
       role="presentation"
     >

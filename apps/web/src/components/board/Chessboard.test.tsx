@@ -152,6 +152,25 @@ describe("Chessboard", () => {
     expect(onPremove).not.toHaveBeenCalled();
   });
 
+  it("hủy hộp phong cấp rồi bấm lại: hộp mở lại, không kẹt", () => {
+    const game = new ChessGame("8/P7/8/8/8/8/8/4K2k w - - 0 1");
+    const { onMove } = renderBoard(game);
+    const press = (el: HTMLElement) => {
+      fireEvent.mouseDown(el, { button: 0, clientX: 10, clientY: 10 });
+      fireEvent.mouseUp(el, { button: 0, clientX: 10, clientY: 10 });
+    };
+    press(screen.getByRole("button", { name: "Ô a7, Tốt trắng" }));
+    press(screen.getByRole("button", { name: "Ô a8, trống" }));
+    expect(screen.getByRole("dialog", { name: "Chọn quân phong cấp" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Hủy" }));
+    expect(screen.queryByRole("dialog", { name: "Chọn quân phong cấp" })).toBeNull();
+    // Bấm lại a7-b8 phải mở lại hộp, không bị kẹt vì tốt vẫn được chọn.
+    press(screen.getByRole("button", { name: "Ô a7, Tốt trắng" }));
+    press(screen.getByRole("button", { name: "Ô a8, trống" }));
+    expect(screen.getByRole("dialog", { name: "Chọn quân phong cấp" })).toBeTruthy();
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
   it("phong cấp mở hộp chọn 4 quân, không tự chọn Hậu", () => {
     const game = new ChessGame("8/P7/8/8/8/8/8/4K2k w - - 0 1");
     const { onMove } = renderBoard(game);

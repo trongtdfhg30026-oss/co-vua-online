@@ -921,6 +921,18 @@
     display: none;
   }
 
+  /* Khi bảng kết quả hiện, ẩn luôn đồng hồ + danh sách nước đi của panel:
+     banner đã có đủ (kết quả, lý do, nước đi, nút Đấu lại/Xem bàn cờ),
+     chat vẫn mở được từ nút Chat ở thanh đáy. Không ẩn thì panel ở lại
+     sau khi hết ván (sửa để chat còn dùng được) làm trang dài ~1250px,
+     cuộn ở 390px (hồi quy redesign-v2). Bấm "Xem bàn cờ" thì banner mất
+     và panel hiện lại. */
+  .play-layout:has(.result-banner) .panel > .clock-row,
+  .play-layout:has(.result-banner) .panel > .moves-title,
+  .play-layout:has(.result-banner) .panel > .tab-panel {
+    display: none;
+  }
+
   .panel > .result-banner {
     margin-top: 8px;
   }

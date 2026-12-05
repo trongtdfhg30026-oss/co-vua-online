@@ -1,0 +1,405 @@
+{
+  "passed": 75,
+  "total": 75,
+  "results": [
+    {
+      "name": "trang chủ tải đủ 3 thể thức",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nút bấm được, không bị che: trang chủ desktop",
+      "ok": true,
+      "detail": "13 nút đều bấm được"
+    },
+    {
+      "name": "không tràn ngang: trang chủ desktop",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "không cuộn dọc trang: trang chủ desktop",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nút bấm được, không bị che: ván tại chỗ desktop",
+      "ok": true,
+      "detail": "72 nút đều bấm được"
+    },
+    {
+      "name": "nhập thành O-O: vua sang g1, xe sang f1",
+      "ok": true,
+      "detail": "e4 e5 Nf3 Nc6 Bc4 Bc5 O-O"
+    },
+    {
+      "name": "bắt tốt qua đường exd6: tốt trắng đứng d6, tốt đen d5 biến mất",
+      "ok": true,
+      "detail": "e4 a6 e5 d5 exd6"
+    },
+    {
+      "name": "hoàn tác: tốt trắng về lại e5",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "đi lại sau hoàn tác: exd6 vẫn ăn được",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "lật bàn đổi hướng (ô đầu a8 -> h1)",
+      "ok": true,
+      "detail": "a8 -> h1"
+    },
+    {
+      "name": "nút âm thanh đổi trạng thái khi bấm",
+      "ok": true,
+      "detail": "true -> false"
+    },
+    {
+      "name": "hộp phong cấp hiện khi tốt tới hàng cuối",
+      "ok": true,
+      "detail": "dialog count=1"
+    },
+    {
+      "name": "hủy phong cấp rồi bấm lại a7-b8: hộp mở lại (không kẹt)",
+      "ok": true,
+      "detail": "dialog count=1"
+    },
+    {
+      "name": "phong cấp thành Hậu: nước cuối axb8=Q, hậu trắng đứng b8",
+      "ok": true,
+      "detail": "a4 b5 axb5 a6 bxa6 Nf6 a7 d5 axb8=Q"
+    },
+    {
+      "name": "hộp xin hòa hiện (ván tại chỗ)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "từ chối hòa: ván tiếp tục, không có bảng kết quả",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "đồng ý hòa: bảng kết quả hiện Hòa",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "không cuộn dọc trang: màn kết thúc ván tại chỗ 1440x900",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nút bấm được, không bị che: màn kết thúc ván tại chỗ",
+      "ok": true,
+      "detail": "68 nút đều bấm được"
+    },
+    {
+      "name": "kéo thả e2-e4: nước đi ăn, bóng quân theo con trỏ giữa đường",
+      "ok": true,
+      "detail": "drag 202ms, ghost=[{\"x\":723,\"y\":1337}], sans=e4"
+    },
+    {
+      "name": "độ trễ click-to-move tới khi nước hiện (ván tại chỗ)",
+      "ok": true,
+      "detail": "52ms"
+    },
+    {
+      "name": "tạo phòng online: vào được phòng chờ",
+      "ok": true,
+      "detail": "87f7874a-73f5-4f97-806d-63831d3f6503"
+    },
+    {
+      "name": "khách vào link mời: ván bắt đầu, tới lượt Trắng",
+      "ok": true,
+      "detail": "87f7874a-73f5-4f97-806d-63831d3f6503"
+    },
+    {
+      "name": "nút bấm được, không bị che: ván online (Trắng) desktop",
+      "ok": true,
+      "detail": "72 nút đều bấm được"
+    },
+    {
+      "name": "nút bấm được, không bị che: ván online (Đen) desktop",
+      "ok": true,
+      "detail": "72 nút đều bấm được"
+    },
+    {
+      "name": "độ trễ nước đi online (optimistic UI, <60ms)",
+      "ok": true,
+      "detail": "39ms (nước hiện khi đang mất mạng, trước mọi xác nhận server)"
+    },
+    {
+      "name": "đồng bộ nước đi: B thấy f3 của A",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chiếu hết Fool's mate: bảng kết quả hiện ở cả hai bên",
+      "ok": true,
+      "detail": "f3 e5 g4 Qh4# f3 e5 g4 Qh4#"
+    },
+    {
+      "name": "không hiện nhầm dải lỗi đồng bộ sau khi ván kết thúc (A)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "không hiện nhầm dải lỗi đồng bộ sau khi ván kết thúc (B)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "đối thủ nhận được đề nghị đấu lại",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "đấu lại: vào ván mới (gameId đổi)",
+      "ok": true,
+      "detail": "e07cbf06-4ffd-4ffc-b962-3e73576bcae5"
+    },
+    {
+      "name": "đấu lại đổi màu: A thành Đen, B thành Trắng",
+      "ok": true,
+      "detail": "Lượt đi: Trắng - Bạn là quân Đen | Lượt đi: Trắng - Bạn là quân Trắng"
+    },
+    {
+      "name": "premove: hiện chữ chờ khi đặt nước trước lượt",
+      "ok": true,
+      "detail": "Lượt đi: Trắng - Bạn là quân Đen - Premove đang chờ: e7-e5"
+    },
+    {
+      "name": "premove tự chạy khi tới lượt: e5 xuất hiện sau e4",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "bấm nền ngoài hộp xin hòa: KHÔNG được tự từ chối (hộp phải còn đó)",
+      "ok": true,
+      "detail": "hộp vẫn mở"
+    },
+    {
+      "name": "đồng ý hòa: cả hai thấy bảng Hòa",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chat: B nhận được tin nhắn của A",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nút Hủy ván hiện khi ply < 2",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "hủy ván: bảng kết quả hiện Ván bị hủy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mất mạng rồi kết nối lại: B thấy đúng thế cờ (e4 đã đi, tới lượt Đen)",
+      "ok": true,
+      "detail": "e4"
+    },
+    {
+      "name": "sao chép link mời: hiện Đã sao chép, link đủ URL",
+      "ok": true,
+      "detail": "http://127.0.0.1:4173/play/online/4b13c809-776f-4f73-8fdc-70279373a8bf"
+    },
+    {
+      "name": "nút bấm được, không bị che: phòng chờ desktop",
+      "ok": true,
+      "detail": "66 nút đều bấm được"
+    },
+    {
+      "name": "tạo phòng màu mặc định (Ngẫu nhiên): vẫn ở phòng chờ, không tự bắt đầu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "khách vào phòng Ngẫu nhiên: ván bắt đầu",
+      "ok": true,
+      "detail": "6ff7897b-f60e-42a4-ba53-d3fb059f7c63"
+    },
+    {
+      "name": "đăng ký 2 tài khoản qua UI",
+      "ok": true,
+      "detail": "audit742688a / audit742688b"
+    },
+    {
+      "name": "ghép trận: 2 tài khoản vào cùng 1 ván",
+      "ok": true,
+      "detail": "159ecbfc-c5a1-4c5a-b719-79f75513bdb8"
+    },
+    {
+      "name": "ván ghép trận kết thúc chiếu hết",
+      "ok": true,
+      "detail": "f3 e5 g4 Qh4# f3 e5 g4 Qh4#"
+    },
+    {
+      "name": "Elo Rapid người thắng tăng sau ván tính Elo",
+      "ok": true,
+      "detail": "Rapid=1662"
+    },
+    {
+      "name": "nút bấm được, không bị che: hồ sơ desktop",
+      "ok": true,
+      "detail": "2 nút đều bấm được"
+    },
+    {
+      "name": "lịch sử tải được, không hiện lỗi (lead từ site live)",
+      "ok": true,
+      "detail": "status-box count=0"
+    },
+    {
+      "name": "xem lại ván: vào được trang /games/:id",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nút bấm được, không bị che: trang xem lại desktop",
+      "ok": true,
+      "detail": "68 nút đều bấm được"
+    },
+    {
+      "name": "nút Trước: số nước giảm 1",
+      "ok": true,
+      "detail": "Nước 4/4 -> Nước 3/4"
+    },
+    {
+      "name": "phím mũi tên trái: số nước giảm tiếp",
+      "ok": true,
+      "detail": "Nước 2/4"
+    },
+    {
+      "name": "nút Sau: số nước tăng lại về cuối",
+      "ok": true,
+      "detail": "Nước 4/4"
+    },
+    {
+      "name": "xem lại ở cuối ván: hậu đen đứng h4 (chiếu hết)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "đăng nhập tài khoản đã đăng ký",
+      "ok": true,
+      "detail": "audit742688a"
+    },
+    {
+      "name": "chụp ảnh giao diện sáng (trang chủ + tại chỗ)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nút bấm được, không bị che: trang chủ mobile",
+      "ok": true,
+      "detail": "13 nút đều bấm được"
+    },
+    {
+      "name": "không tràn ngang: trang chủ mobile",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile tap-to-move e2-e4",
+      "ok": true,
+      "detail": "e4"
+    },
+    {
+      "name": "mobile kéo thả touch e7-e5",
+      "ok": true,
+      "detail": "e4 e5"
+    },
+    {
+      "name": "nút bấm được, không bị che: ván tại chỗ mobile",
+      "ok": true,
+      "detail": "70 nút đều bấm được"
+    },
+    {
+      "name": "không tràn ngang: ván tại chỗ mobile",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "thanh nút dính đáy hiện ở 390px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "thanh nút dính đáy đủ 5 nút đúng nhãn (ván tại chỗ)",
+      "ok": true,
+      "detail": "Xin hòa | Đầu hàng | Hoàn tác | Lật bàn | Âm thanh"
+    },
+    {
+      "name": "nút Hoàn tác ở thanh đáy hoạt động",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nút Xin hòa ở thanh đáy mở hộp thoại",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile chiếu hết: bảng kết quả hiện",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "không cuộn dọc trang: màn kết thúc ván tại chỗ 390px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "không tràn ngang: màn kết thúc ván tại chỗ 390px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nút Chat ở thanh đáy mở tấm chat trượt (phòng chờ mobile)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "phòng chờ mobile: ô link mời hiện trong khung hình",
+      "ok": true,
+      "detail": "{\"x\":29,\"y\":633.09375,\"width\":332,\"height\":68}"
+    },
+    {
+      "name": "không tràn ngang: phòng chờ mobile",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": [
+    "desktop: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "online-B: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "online-A requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=jg9gle83 net::ERR_INTERNET_DISCONNECTED",
+    "online-A: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "online-B: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "online-B: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "online-B requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=jgf06kyb net::ERR_INTERNET_DISCONNECTED",
+    "online-B: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "online-B requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=jgg7279s net::ERR_INTERNET_DISCONNECTED",
+    "online-B: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+    "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "online-B: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "match-U1: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "match-U2: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "login: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "desktop: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "mobile: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "mobile: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+  ]
+}
