@@ -12,6 +12,7 @@ import {
   moveAccuracy,
   moveLoss,
   winPctFromScore,
+  winPctToCp,
 } from "./analysis.js";
 
 describe("cpToWinPct", () => {
@@ -31,6 +32,12 @@ describe("cpToWinPct", () => {
     expect(winPctFromScore({ mateIn: 3 })).toBe(1);
     expect(winPctFromScore({ mateIn: -2 })).toBe(0);
     expect(winPctFromScore({ cp: 0 })).toBeCloseTo(0.5, 10);
+  });
+
+  it("winPctToCp là nghịch đảo của cpToWinPct", () => {
+    expect(winPctToCp(0.5)).toBeCloseTo(0, 6);
+    expect(winPctToCp(cpToWinPct(100))).toBeCloseTo(100, 6);
+    expect(winPctToCp(cpToWinPct(-250))).toBeCloseTo(-250, 6);
   });
 });
 

@@ -81,6 +81,16 @@ export class ChessGame {
     return game;
   }
 
+  /**
+   * Nạp ván từ PGN (dùng cho nhập PGN ở trang phân tích). Ném lỗi khi
+   * PGN sai để phía gọi báo rõ cho người dùng.
+   */
+  static fromPgn(pgn: string): ChessGame {
+    const game = new ChessGame();
+    game.chess.loadPgn(pgn);
+    return game;
+  }
+
   fen(): string {
     return this.chess.fen();
   }

@@ -124,6 +124,11 @@ img {
 
   .header-link {
     font-size: 14px;
+    /* Tên người dùng dài (vd. u + 13 chữ số) thì cắt ngắn bằng "…"
+       thay vì đẩy header tràn ngang khỏi viewport 390px. */
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 

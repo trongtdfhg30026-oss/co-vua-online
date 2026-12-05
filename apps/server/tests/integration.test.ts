@@ -656,6 +656,35 @@ describe("Giai đoạn 2: phòng online", () => {
     }
   });
 
+  it("latency lẻ (RTT/2 = .5ms) không làm nước đi bị từ chối db-error (hồi quy audit)", async () => {
+    const server = await startServer();
+    try {
+      const g = await createAndJoin(server, "10+0");
+      // RTT lẻ -> one-way 66.5ms: trước bản sửa, đồng hồ ra 599866.5 và
+      // INSERT cột integer của PostgreSQL từ chối nước g4 (ply 3, nước
+      // đầu tiên trừ đồng hồ sau khi đồng hồ bắt đầu chạy ở ply 2).
+      server.manager.recordLatency(g.gameId, "w", 66.5);
+      expect(server.manager.getLatencyMs(g.gameId, "w")).toBe(67);
+      const m1 = await playMove(g.white, g.gameId, g.whiteGuest, g.whiteToken, 0, "f2", "f3");
+      expect(m1.ok).toBe(true);
+      const m2 = await playMove(g.black, g.gameId, g.blackGuest, g.blackToken, 1, "e7", "e5");
+      expect(m2.ok).toBe(true);
+      const m3 = await playMove(g.white, g.gameId, g.whiteGuest, g.whiteToken, 2, "g2", "g4");
+      expect(m3.ok).toBe(true);
+      const rows = await adminPool.query(
+        `SELECT "clockWhiteMs", "clockBlackMs" FROM "GameMove" WHERE "gameId" = $1 ORDER BY ply`,
+        [g.gameId],
+      );
+      expect(rows.rows.length).toBe(3);
+      for (const r of rows.rows) {
+        expect(Number.isInteger(Number(r.clockWhiteMs))).toBe(true);
+        expect(Number.isInteger(Number(r.clockBlackMs))).toBe(true);
+      }
+    } finally {
+      await server.close();
+    }
+  });
+
   it("mất mạng quá hạn ở 1+0 thì xử thua, đối thủ thấy đếm ngược", async () => {
     const server = await startServer(undefined, 2500);
     try {

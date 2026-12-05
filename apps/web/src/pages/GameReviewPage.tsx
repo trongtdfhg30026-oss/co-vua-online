@@ -4,6 +4,7 @@ import { ChessGame, getTimeControl } from "@co-vua/shared";
 import type { ReviewGame } from "../lib/api";
 import { fetchGame } from "../lib/api";
 import { categoryVi, formatDateTimeVi, formatRatingDelta, reasonVi } from "../lib/format";
+import { AnalysisView } from "../components/analysis/AnalysisView";
 import { Chessboard } from "../components/board/Chessboard";
 import { MoveList } from "../components/game/MoveList";
 import { Icon } from "../components/ui/Icon";
@@ -31,6 +32,7 @@ export function GameReviewPage(): React.JSX.Element {
     "loading",
   );
   const [ply, setPly] = useState(0);
+  const [analyzing, setAnalyzing] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -148,6 +150,23 @@ export function GameReviewPage(): React.JSX.Element {
         ? `${winnerName} thắng`
         : "Ván chưa kết thúc";
   const reason = reasonVi(game.reason);
+  const isFinished = game.result !== null && game.result !== "*";
+
+  // Chế độ phân tích: thay toàn bộ trang xem lại bằng trang phân tích
+  // (giữ route /games/:id), bấm quay lại để về xem ván thường.
+  if (analyzing) {
+    return (
+      <AnalysisView
+        key={game.id}
+        sans={game.moves}
+        pgn={game.pgn}
+        heading="Phân tích ván đấu"
+        subheading={`${playerLabel(game.white)} — ${playerLabel(game.black)}`}
+        autoStart
+        onBack={() => setAnalyzing(false)}
+      />
+    );
+  }
 
   return (
     <div className="play-layout review-layout">
@@ -233,6 +252,16 @@ export function GameReviewPage(): React.JSX.Element {
           <div className="moves-title review-moves-title">Nước đi</div>
           <MoveList moves={shownMoves} />
         </div>
+        {isFinished && total > 0 ? (
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            onClick={() => setAnalyzing(true)}
+          >
+            <Icon name="zap" />
+            Phân tích ván đấu
+          </button>
+        ) : null}
       </aside>
     </div>
   );

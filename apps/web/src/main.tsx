@@ -17,6 +17,7 @@ import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/board.css";
 import "./styles/play.css";
+import "./styles/analysis.css";
 
 const root = document.getElementById("root");
 if (!root) {

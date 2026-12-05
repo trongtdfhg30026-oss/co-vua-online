@@ -12,6 +12,8 @@ Hồ sơ tài sản dùng trong trang web, Giai đoạn 1.
 | Phông IBM Plex Mono 500, 600, 700, subset latin | Gói npm `@fontsource/ibm-plex-mono`, file woff2 tự host trong bản build | Google Fonts, đóng gói qua Fontsource | OFL 1.1 | Chỉ dùng cho số đồng hồ (weight 700); không tải phông từ mạng ngoài |
 | Phông Be Vietnam Pro 400, 500, 600, 700, subset latin và vietnamese | Gói npm `@fontsource/be-vietnam-pro`, file woff2 tự host trong bản build | Google Fonts, đóng gói qua Fontsource | OFL 1.1 | Không tải phông từ mạng ngoài |
 | Âm thanh đi quân, ăn quân, chiếu, hết giờ | Tổng hợp bằng Web Audio trong `src/lib/sounds.ts` | Tự tạo bằng mã | Tự thiết kế, thuộc dự án | Không dùng file âm thanh ngoài |
+| Stockfish 19 Lite WASM (engine phân tích sau ván) | Gói npm `stockfish@19.0.1`, 2 file `stockfish-19-lite-single.js` + `stockfish-19-lite-single.wasm` copy vào `dist/engine/` lúc build (xem `vite.config.ts`) | nmrugg/stockfish.js, `https://github.com/nmrugg/stockfish.js` | GPL-3.0 | Engine "Stockfish 19 Lite WASM", NNUE nn-61e7af4bb97d. Chỉ chạy khi người dùng bấm phân tích ván đã kết thúc, không chạy trong ván. Văn bản GPL-3.0 đầy đủ: `public/licenses/stockfish-GPLv3.txt` |
+| Bộ dữ liệu khai cuộc ECO (3.756 vị trí ply ≤ 20) | `public/openings.json` (EPD → tên khai cuộc), fetch lazy khi phân tích | lichess-org/chess-openings, commit 48a8c0e7 (2026-11-20), DOI 10.5281/zenodo.19608774 | CC0 1.0 | Khóa tra cứu: EPD 3 trường đầu, trường en passant chuẩn hóa thành "-". Văn bản CC0: `public/licenses/openings-CC0.txt` |
 
 Không dùng ảnh, quân cờ, logo hay âm thanh nào của chess.com hay của bên
 thứ ba chưa có giấy phép. Không dùng ảnh AI.

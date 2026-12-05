@@ -41,6 +41,10 @@ interface ChessboardProps {
   myColor?: Color | null;
   premove?: Premove | null;
   onPremove?: (from: string, to: string, promotion?: "q" | "r" | "b" | "n") => void;
+  /** Mũi tên do trang phân tích vẽ (nước tốt nhất), khác mũi tên người dùng tự vẽ. */
+  externalArrows?: Arrow[];
+  /** Huy hiệu nhãn nước đi (ví dụ "!!", "?", "??") gắn trên một ô. */
+  squareBadge?: { square: string; symbol: string; tone: string } | null;
 }
 
 function squareCenter(square: string, orientation: Color): { x: number; y: number } {
@@ -71,6 +75,8 @@ export function Chessboard({
   myColor = null,
   premove = null,
   onPremove,
+  externalArrows = [],
+  squareBadge = null,
 }: ChessboardProps): React.JSX.Element {
   const [selected, setSelected] = useState<string | null>(null);
   const [promotionPending, setPromotionPending] = useState<PromotionPending | null>(null);
@@ -444,6 +450,14 @@ export function Chessboard({
                     aria-hidden="true"
                   />
                 ) : null}
+                {squareBadge && squareBadge.square === square ? (
+                  <span
+                    className={`square-badge badge-${squareBadge.tone}`}
+                    aria-hidden="true"
+                  >
+                    {squareBadge.symbol}
+                  </span>
+                ) : null}
                 {showFile ? (
                   <span className="coord coord-file" aria-hidden="true">
                     {file}
@@ -471,6 +485,16 @@ export function Chessboard({
           >
             <path d="M0 0 L10 5 L0 10 Z" fill="rgba(224, 163, 46, 0.85)" />
           </marker>
+          <marker
+            id="arrow-head-best"
+            markerWidth="10"
+            markerHeight="10"
+            refX="7"
+            refY="5"
+            orient="auto"
+          >
+            <path d="M0 0 L10 5 L0 10 Z" fill="rgba(61, 158, 99, 0.9)" />
+          </marker>
         </defs>
         {arrows.map((arrow) => {
           const from = squareCenter(arrow.from, orientation);
@@ -486,6 +510,23 @@ export function Chessboard({
               strokeWidth="14"
               strokeLinecap="round"
               markerEnd="url(#arrow-head)"
+            />
+          );
+        })}
+        {externalArrows.map((arrow) => {
+          const from = squareCenter(arrow.from, orientation);
+          const to = squareCenter(arrow.to, orientation);
+          return (
+            <line
+              key={`best-${arrow.from}-${arrow.to}`}
+              x1={from.x}
+              y1={from.y}
+              x2={to.x}
+              y2={to.y}
+              stroke="rgba(61, 158, 99, 0.9)"
+              strokeWidth="16"
+              strokeLinecap="round"
+              markerEnd="url(#arrow-head-best)"
             />
           );
         })}

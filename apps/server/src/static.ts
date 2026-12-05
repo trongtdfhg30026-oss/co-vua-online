@@ -19,6 +19,9 @@ const CONTENT_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
   ".ttf": "font/ttf",
   ".txt": "text/plain; charset=utf-8",
+  // Stockfish WASM: thiếu MIME này thì trình duyệt báo "Incorrect
+  // response MIME type" và engine chết 100% khi serve qua server.
+  ".wasm": "application/wasm",
   ".map": "application/json; charset=utf-8",
 };
 

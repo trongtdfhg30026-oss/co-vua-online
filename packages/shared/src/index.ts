@@ -13,7 +13,23 @@ export {
   moveAccuracy,
   moveLoss,
   winPctFromScore,
+  winPctToCp,
 } from "./analysis.js";
+export {
+  attackersOf,
+  classifyGameMoves,
+  computeSacrifice,
+  epdKey,
+  flipScore,
+  formatEvalScore,
+} from "./analysisPipeline.js";
+export type {
+  AnalyzedMove,
+  ClassifyGameInput,
+  GameAnalysis,
+  PositionEval,
+  SacrificeInfo,
+} from "./analysisPipeline.js";
 export { ChessGame, statusFromChess } from "./chess.js";
 export type { Move, MoveInput, Square } from "./chess.js";
 export {

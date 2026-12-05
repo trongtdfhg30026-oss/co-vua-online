@@ -17,9 +17,10 @@ const TEST_DATABASE_URL =
 describe("Phục vụ web tĩnh từ server game", () => {
   let server: RunningServer;
   let base: string;
+  let distDir: string;
 
   beforeAll(async () => {
-    const distDir = await mkdtemp(join(tmpdir(), "co-vua-dist-"));
+    distDir = await mkdtemp(join(tmpdir(), "co-vua-dist-"));
     await mkdir(join(distDir, "assets"), { recursive: true });
     await writeFile(
       join(distDir, "index.html"),
@@ -54,6 +55,14 @@ describe("Phục vụ web tĩnh từ server game", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/javascript");
     expect(await res.text()).toContain("console.log(1)");
+  });
+
+  it("GET /engine/*.wasm trả application/wasm (Stockfish chết 100% nếu sai MIME)", async () => {
+    await mkdir(join(distDir, "engine"), { recursive: true });
+    await writeFile(join(distDir, "engine", "stockfish-19-lite-single.wasm"), "wasm-gia");
+    const res = await fetch(`${base}/engine/stockfish-19-lite-single.wasm`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("application/wasm");
   });
 
   it("Đường SPA không có đuôi file fallback về index.html", async () => {

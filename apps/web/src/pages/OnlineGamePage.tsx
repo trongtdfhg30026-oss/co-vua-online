@@ -684,6 +684,29 @@ export function OnlineGamePage(): React.JSX.Element {
                 <button
                   type="button"
                   className="btn btn-secondary"
+                  disabled={state.moves.length === 0}
+                  onClick={() => {
+                    let pgn = "";
+                    try {
+                      pgn = ChessGame.fromMoves(state.moves).pgn();
+                    } catch {
+                      pgn = "";
+                    }
+                    void navigate("/analysis", {
+                      state: {
+                        sans: state.moves,
+                        pgn,
+                        title: "Phân tích ván online",
+                      },
+                    });
+                  }}
+                >
+                  <Icon name="zap" />
+                  Phân tích ván đấu
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
                   onClick={() => setResultHidden(true)}
                 >
                   <Icon name="eye" />

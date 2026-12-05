@@ -95,27 +95,27 @@
     {
       "name": "nút bấm được, không bị che: màn kết thúc ván tại chỗ",
       "ok": true,
-      "detail": "68 nút đều bấm được"
+      "detail": "69 nút đều bấm được"
     },
     {
       "name": "kéo thả e2-e4: nước đi ăn, bóng quân theo con trỏ giữa đường",
       "ok": true,
-      "detail": "drag 202ms, ghost=[{\"x\":723,\"y\":1337}], sans=e4"
+      "detail": "drag 221ms, ghost=[{\"x\":723,\"y\":1337}], sans=e4"
     },
     {
       "name": "độ trễ click-to-move tới khi nước hiện (ván tại chỗ)",
       "ok": true,
-      "detail": "52ms"
+      "detail": "54ms"
     },
     {
       "name": "tạo phòng online: vào được phòng chờ",
       "ok": true,
-      "detail": "87f7874a-73f5-4f97-806d-63831d3f6503"
+      "detail": "6c73c7da-014f-419c-9988-f7b65b566e09"
     },
     {
       "name": "khách vào link mời: ván bắt đầu, tới lượt Trắng",
       "ok": true,
-      "detail": "87f7874a-73f5-4f97-806d-63831d3f6503"
+      "detail": "6c73c7da-014f-419c-9988-f7b65b566e09"
     },
     {
       "name": "nút bấm được, không bị che: ván online (Trắng) desktop",
@@ -128,9 +128,9 @@
       "detail": "72 nút đều bấm được"
     },
     {
-      "name": "độ trễ nước đi online (optimistic UI, <60ms)",
+      "name": "độ trễ nước đi online (optimistic UI, <100ms)",
       "ok": true,
-      "detail": "39ms (nước hiện khi đang mất mạng, trước mọi xác nhận server)"
+      "detail": "37ms (nước hiện khi đang mất mạng, trước mọi xác nhận server)"
     },
     {
       "name": "đồng bộ nước đi: B thấy f3 của A",
@@ -160,7 +160,7 @@
     {
       "name": "đấu lại: vào ván mới (gameId đổi)",
       "ok": true,
-      "detail": "e07cbf06-4ffd-4ffc-b962-3e73576bcae5"
+      "detail": "3779a960-eaa5-413c-994b-fbcd68a227a6"
     },
     {
       "name": "đấu lại đổi màu: A thành Đen, B thành Trắng",
@@ -210,7 +210,7 @@
     {
       "name": "sao chép link mời: hiện Đã sao chép, link đủ URL",
       "ok": true,
-      "detail": "http://127.0.0.1:4173/play/online/4b13c809-776f-4f73-8fdc-70279373a8bf"
+      "detail": "http://127.0.0.1:4173/play/online/25b3d050-1d84-4053-be32-d901a084bb71"
     },
     {
       "name": "nút bấm được, không bị che: phòng chờ desktop",
@@ -225,17 +225,17 @@
     {
       "name": "khách vào phòng Ngẫu nhiên: ván bắt đầu",
       "ok": true,
-      "detail": "6ff7897b-f60e-42a4-ba53-d3fb059f7c63"
+      "detail": "9340a7b0-7095-45bf-a0ce-a2fcf038d3bd"
     },
     {
       "name": "đăng ký 2 tài khoản qua UI",
       "ok": true,
-      "detail": "audit742688a / audit742688b"
+      "detail": "audit514770a / audit514770b"
     },
     {
       "name": "ghép trận: 2 tài khoản vào cùng 1 ván",
       "ok": true,
-      "detail": "159ecbfc-c5a1-4c5a-b719-79f75513bdb8"
+      "detail": "58221613-8576-4b2e-a456-1f14503b734c"
     },
     {
       "name": "ván ghép trận kết thúc chiếu hết",
@@ -265,7 +265,7 @@
     {
       "name": "nút bấm được, không bị che: trang xem lại desktop",
       "ok": true,
-      "detail": "68 nút đều bấm được"
+      "detail": "69 nút đều bấm được"
     },
     {
       "name": "nút Trước: số nước giảm 1",
@@ -290,7 +290,7 @@
     {
       "name": "đăng nhập tài khoản đã đăng ký",
       "ok": true,
-      "detail": "audit742688a"
+      "detail": "audit514770a"
     },
     {
       "name": "chụp ảnh giao diện sáng (trang chủ + tại chỗ)",
@@ -382,15 +382,15 @@
     "desktop: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "online-B: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-    "online-A requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=jg9gle83 net::ERR_INTERNET_DISCONNECTED",
+    "online-A requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=nhg2wnu5 net::ERR_INTERNET_DISCONNECTED",
     "online-A: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
     "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "online-B: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "online-B: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-    "online-B requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=jgf06kyb net::ERR_INTERNET_DISCONNECTED",
+    "online-B requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=nhkdtam4 net::ERR_INTERNET_DISCONNECTED",
     "online-B: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
-    "online-B requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=jgg7279s net::ERR_INTERNET_DISCONNECTED",
+    "online-B requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=nhlvegcr net::ERR_INTERNET_DISCONNECTED",
     "online-B: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
     "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",

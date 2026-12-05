@@ -64,4 +64,17 @@ describe("ServerClock", () => {
     expect(restored.tick(103000)).toEqual({ w: 57000, b: 60000 });
     expect(restored.started).toBe(true);
   });
+
+  it("đồng hồ luôn giữ số nguyên ms dù thời gian vào có phần lẻ (hồi quy: cột integer của PostgreSQL từ chối 599866.5)", () => {
+    const clock = new ServerClock(600000, 0);
+    clock.applyMove("w", 1000, 1);
+    // lastTick = 5000.5 (phần lẻ từ bù trễ RTT/2); nước sau vào lúc chẵn.
+    clock.applyMove("b", 5000.5, 2);
+    const after = clock.applyMove("w", 8000, 3);
+    // Không làm tròn: 600000 - (8000 - 5000.5) = 597000.5 -> INSERT lỗi.
+    expect(Number.isInteger(after.w)).toBe(true);
+    expect(Number.isInteger(after.b)).toBe(true);
+    expect(after.w).toBe(597001);
+    expect(after.b).toBe(600000);
+  });
 });

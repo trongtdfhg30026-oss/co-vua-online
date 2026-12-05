@@ -3,6 +3,7 @@ import { Link, Route, BrowserRouter, Routes } from "react-router-dom";
 import bk from "./assets/pieces/bk.svg";
 import { Icon } from "./components/ui/Icon";
 import { AuthProvider, useAuth } from "./lib/auth";
+import { AnalysisPage } from "./pages/AnalysisPage";
 import { GameReviewPage } from "./pages/GameReviewPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { HomePage } from "./pages/HomePage";
@@ -113,6 +114,7 @@ function AppShell(): React.JSX.Element {
           <Route path="/" element={<HomePage />} />
           <Route path="/play" element={<PlayPage />} />
           <Route path="/play/online/:gameId" element={<OnlineGamePage />} />
+          <Route path="/analysis" element={<AnalysisPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/profile/:username" element={<ProfilePage />} />

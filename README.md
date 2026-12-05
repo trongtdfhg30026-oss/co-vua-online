@@ -8,14 +8,21 @@ mời, đồng hồ server, kết nối lại và premove. Giai đoạn 3 có t�
 lịch sử ván đấu có xem lại từng nước. Phân tích Stockfish làm ở Giai
 đoạn 4, theo `ARCHITECTURE.md`.
 
-**Trạng thái: đã xong Giai đoạn 3 và DỪNG. Không làm Giai đoạn 4/5.**
+**Trạng thái: đã xong Giai đoạn 4 và DỪNG. Không làm Giai đoạn 5.**
 
-Thay đổi mới nhất (2026-12-05): **Giai đoạn 3 xong** — đăng ký/đăng nhập
-(mật khẩu argon2id, phiên HttpOnly cookie), ghép trận ngẫu nhiên tính Elo
-(Glicko-2, người mới 1500/RD 350), hồ sơ 3 thể thức, lịch sử ván đấu và
-xem lại từng nước; ván mời link vẫn chơi khách không tính điểm. Kiểm
-chứng độc lập: test 181/181, `verify-phase3.mjs` 12/12, 5 script verify
-cũ vẫn pass. Trước đó cùng ngày: user đã chọn bộ quân **cburnett (GPLv2+,
+Thay đổi mới nhất (2026-12-05): **Giai đoạn 4 xong** — phân tích ván đấu
+bằng Stockfish 19 Lite WASM (chạy trong Web Worker, depth 16, MultiPV 2,
+chỉ sau khi ván kết thúc), thanh eval, mũi tên nước tốt nhất, nhãn từng
+nước, biểu đồ lợi thế bấm được, chế độ Thử lại, nhập/xuất PGN; lý thuyết
+khai cuộc từ bộ dữ liệu lichess (CC0, 3.756 vị trí). Kiểm chứng độc lập:
+test 213/213, `verify-phase4.mjs` 20/20, audit tương tác 75/75. Trong lúc
+kiểm chứng Giai đoạn 4, audit tìm được **lỗi thật số 7**: đồng hồ server
+có thể ra số lẻ ms (RTT/2) làm PostgreSQL từ chối nước đi (`db-error`) —
+đã sửa (làm tròn về ms nguyên) + 2 test hồi quy. Trước đó: Giai đoạn 3 —
+đăng ký/đăng nhập (mật khẩu argon2id, phiên HttpOnly cookie), ghép trận
+ngẫu nhiên tính Elo (Glicko-2, người mới 1500/RD 350), hồ sơ 3 thể thức,
+lịch sử ván đấu và xem lại từng nước; ván mời link vẫn chơi khách không
+tính điểm. Trước đó cùng ngày: user đã chọn bộ quân **cburnett (GPLv2+,
 Colin M.L. Burnett)** làm bộ chính thức ở mọi nơi — bàn cờ, quân đã ăn,
 hộp phong cấp, logo, favicon; hai bộ ứng viên còn lại và bộ tự vẽ cũ đã
 xóa, giấy phép GPL-2.0 đầy đủ lưu ở
@@ -161,11 +168,11 @@ npm run lint
 npm run typecheck
 ```
 
-Test gồm: shared 73, server 60 (test tích hợp dùng socket.io-client thật
+Test gồm: shared 86, server 71 (test tích hợp dùng socket.io-client thật
 và PostgreSQL thật, database `co_vua_online_test`; test migration dùng
 database trống `co_vua_online_migtest`; test Giai đoạn 3 dùng database
-`co_vua_online_test` với tài khoản và ván ghép trận thật), web 48 — tổng
-181. Xem số test hiện tại trong kết quả `npm run test`.
+`co_vua_online_test` với tài khoản và ván ghép trận thật), web 56 — tổng
+213. Xem số test hiện tại trong kết quả `npm run test`.
 
 Giao diện (thiết kế mới Bước 2, 2026-12-05): tối là mặc định, sáng/tối
 chuyển bằng nút ở header, lựa chọn lưu vào localStorage (`co-vua-theme`).

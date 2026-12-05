@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ChessGame,
   TIME_CONTROLS,
@@ -47,6 +48,7 @@ function resultFromStatus(status: GameStatus): LocalResult | null {
 }
 
 export function PlayPage(): React.JSX.Element {
+  const navigate = useNavigate();
   const gameRef = useRef<ChessGame>(new ChessGame());
   const [version, setVersion] = useState(0);
   const [orientation, setOrientation] = useState<Color>("w");
@@ -325,6 +327,23 @@ export function PlayPage(): React.JSX.Element {
               <div className="result-actions">
                 <button type="button" className="btn btn-primary" onClick={startGame}>
                   Ván mới
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={game.ply() === 0}
+                  onClick={() => {
+                    void navigate("/analysis", {
+                      state: {
+                        sans: game.history(),
+                        pgn: game.pgn(),
+                        title: "Phân tích ván tại chỗ",
+                      },
+                    });
+                  }}
+                >
+                  <Icon name="zap" />
+                  Phân tích ván đấu
                 </button>
                 <button
                   type="button"

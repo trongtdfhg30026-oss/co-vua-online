@@ -415,7 +415,7 @@ try {
       scrollH: document.documentElement.scrollHeight,
       innerH: window.innerHeight,
       buttonsAboveBar:
-        btns.length === 2 &&
+        btns.length === 3 &&
         btns.every((b) => b.getBoundingClientRect().bottom <= barTop),
     };
   });

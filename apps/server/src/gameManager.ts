@@ -984,7 +984,11 @@ export class GameManager {
     const game = this.games.get(gameId);
     if (!game) return;
     if (!Number.isFinite(oneWayMs) || oneWayMs < 0 || oneWayMs > 60000) return;
-    game.latencyOneWayMs[color] = oneWayMs;
+    // Làm tròn về số nguyên ms: RTT đo bằng ms nguyên nên RTT/2 có thể
+    // ra .5; để số lẻ lọt vào đồng hồ thì INSERT cột integer của
+    // PostgreSQL sẽ từ chối ("invalid input syntax for type integer")
+    // và nước đi bị trả db-error dù nước đó hợp lệ.
+    game.latencyOneWayMs[color] = Math.round(oneWayMs);
   }
 
   /** One-way latency đã đo của một người chơi (ms), 0 nếu chưa đo. */

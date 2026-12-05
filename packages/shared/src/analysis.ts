@@ -14,6 +14,17 @@ export function cpToWinPct(cp: number, _elo?: number): number {
   return 1 / (1 + Math.exp(-k * cp));
 }
 
+/**
+ * Nghịch đảo của cpToWinPct: đổi win% (phân số 0-1) về centipawn tương
+ * đương, chỉ dùng để hiển thị/giải thích (ví dụ "lợi thế đổi từ +1.2
+ * thành -0.8"). Không dùng để chấm điểm.
+ */
+export function winPctToCp(winPct: number): number {
+  const k = ANALYSIS_CONFIG.winPct.k;
+  const clamped = Math.min(0.999999, Math.max(0.000001, winPct));
+  return Math.log(clamped / (1 - clamped)) / k;
+}
+
 export function winPctFromScore(score: EvalScore): number {
   if (score.mateIn !== undefined) {
     if (score.mateIn > 0) return 1;

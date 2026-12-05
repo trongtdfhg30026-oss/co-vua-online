@@ -115,7 +115,10 @@ export class ServerClock {
     }
     const elapsed = Math.max(0, nowMs - this.lastTickMs);
     this.lastTickMs = nowMs;
-    this.remaining[this.turn] = Math.max(0, this.remaining[this.turn] - elapsed);
+    // Giữ đồng hồ ở số nguyên ms: nowMs có thể mang phần lẻ (bù trễ
+    // RTT/2), để số lẻ lọt vào snapshot thì cột integer của PostgreSQL
+    // sẽ từ chối nước đi. Sai số làm tròn < 1ms, không ảnh hưởng hiển thị.
+    this.remaining[this.turn] = Math.max(0, Math.round(this.remaining[this.turn] - elapsed));
     return this.snapshot();
   }
 
