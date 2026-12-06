@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Move } from "@co-vua/shared";
 import type { ChessGame } from "@co-vua/shared";
 import type { Color } from "@co-vua/shared";
+import type { PrimaryLabel } from "@co-vua/shared";
+import { LabelBadge } from "../analysis/LabelBadge";
 import { FILES, squareIsLight } from "../../lib/board";
 import { pieceNameVi } from "../../lib/format";
 import { Dialog } from "../ui/Dialog";
@@ -41,10 +43,18 @@ interface ChessboardProps {
   myColor?: Color | null;
   premove?: Premove | null;
   onPremove?: (from: string, to: string, promotion?: "q" | "r" | "b" | "n") => void;
+  /** Hủy premove: bấm lại quân đã đặt premove (kiểu chess.com). */
+  onCancelPremove?: () => void;
   /** Mũi tên do trang phân tích vẽ (nước tốt nhất), khác mũi tên người dùng tự vẽ. */
   externalArrows?: Arrow[];
-  /** Huy hiệu nhãn nước đi (ví dụ "!!", "?", "??") gắn trên một ô. */
-  squareBadge?: { square: string; symbol: string; tone: string } | null;
+  /** Huy hiệu nhãn nước đi gắn trên một ô (vẽ bằng LabelBadge). */
+  squareBadge?: { square: string; label: PrimaryLabel } | null;
+  /**
+   * Màu highlight nước cuối: "blue" ở ván đang chơi (đo từ frame-20:
+   * ô sáng (120,145,160), ô tối (102,127,142)); "green" ở màn Xem lại/
+   * Phân tích (đo từ frame-360: cả hai ô (120,151,93) = #78975D).
+   */
+  lastMoveHighlight?: "blue" | "green";
 }
 
 function squareCenter(square: string, orientation: Color): { x: number; y: number } {
@@ -65,6 +75,44 @@ function squareDisplayPos(square: string, orientation: Color): { file: number; r
   };
 }
 
+/**
+ * Hình học mũi tên đo từ frame video chess.com (frame-360, bàn cờ 65px/ô):
+ * thân rộng ~29% cạnh ô, đầu rộng ~45% cạnh ô, đầu dài ~55% cạnh ô.
+ * Từ vòng 3, mũi tên nước tốt nhất đổi vàng (242,167,8) opacity 0.65
+ * sang XANH LÁ #81b64c opacity 0.75 (đúng chuẩn chess.com: chỉ vẽ khi
+ * nước vừa đi chưa tối ưu, xem AnalysisView.bestArrow). Mũi tên người
+ * dùng tự vẽ giữ xanh lá đậm #3D9E63 opacity 0.65, premove giữ cam
+ * #E8590C opacity 0.65 — ba loại phân biệt bằng sắc độ.
+ * Trong viewBox 800 (1 ô = 100 đơn vị): thân 28, đầu rộng 44, đầu
+ * dài 52. Trước đây marker dùng markerUnits mặc định (= strokeWidth)
+ * nên markerWidth 10 x strokeWidth 16 = 160 đơn vị = 1.6 ô — tam giác
+ * khổng lồ che mất quân (lỗi user báo ở Nc3). Sửa: markerUnits=
+ * "userSpaceOnUse" để kích thước marker là đơn vị viewBox thật; đường
+ * thân ngắn lại 50 đơn vị ở đầu đích để thân không chồng lên đầu mũi
+ * tên (2 lớp 0.75 sẽ tối gấp đôi).
+ */
+const ARROW_SHAFT_WIDTH = 28;
+const ARROW_HEAD_LENGTH = 52;
+const ARROW_HEAD_WIDTH = 44;
+
+/** Đầu mút đường thân, rút ngắn để đầu mũi tên không bị chồng lấn. */
+function arrowLineEnds(
+  from: string,
+  to: string,
+  orientation: Color,
+): { x1: number; y1: number; x2: number; y2: number } {
+  const a = squareCenter(from, orientation);
+  const b = squareCenter(to, orientation);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist === 0) return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+  const shorten = Math.min(ARROW_HEAD_LENGTH - 2, dist * 0.4);
+  const ux = dx / dist;
+  const uy = dy / dist;
+  return { x1: a.x, y1: a.y, x2: b.x - ux * shorten, y2: b.y - uy * shorten };
+}
+
 export function Chessboard({
   game,
   orientation,
@@ -75,8 +123,10 @@ export function Chessboard({
   myColor = null,
   premove = null,
   onPremove,
+  onCancelPremove,
   externalArrows = [],
   squareBadge = null,
+  lastMoveHighlight = "blue",
 }: ChessboardProps): React.JSX.Element {
   const [selected, setSelected] = useState<string | null>(null);
   const [promotionPending, setPromotionPending] = useState<PromotionPending | null>(null);
@@ -206,6 +256,13 @@ export function Chessboard({
 
   function handleSquareActivate(square: string): void {
     if (!interactive || promotionPending) return;
+    // Bấm lại quân đã đặt premove thì hủy premove (kiểu chess.com) rồi
+    // chọn lại quân đó để đặt premove mới chỉ cần thêm một lần bấm.
+    if (premove !== null && square === premove.from && selected === null && onCancelPremove) {
+      onCancelPremove();
+      setSelected(square);
+      return;
+    }
     if (selected) {
       if (square === selected) {
         clearSelection();
@@ -386,10 +443,11 @@ export function Chessboard({
 
   const dragPiece = drag && drag.active ? boardMap.get(drag.from) : null;
   const promotionColor = promotionPending ? boardMap.get(promotionPending.from)?.color : null;
+  const premoveLine = premove ? arrowLineEnds(premove.from, premove.to, orientation) : null;
 
   return (
     <div
-      className="board-wrap"
+      className={`board-wrap${lastMoveHighlight === "green" ? " board-highlight-green" : ""}`}
       ref={boardRef}
       onContextMenu={(event) => event.preventDefault()}
       onPointerMove={handlePointerMove}
@@ -451,11 +509,8 @@ export function Chessboard({
                   />
                 ) : null}
                 {squareBadge && squareBadge.square === square ? (
-                  <span
-                    className={`square-badge badge-${squareBadge.tone}`}
-                    aria-hidden="true"
-                  >
-                    {squareBadge.symbol}
+                  <span className="square-badge" aria-hidden="true">
+                    <LabelBadge label={squareBadge.label} size={28} />
                   </span>
                 ) : null}
                 {showFile ? (
@@ -477,55 +532,88 @@ export function Chessboard({
         <defs>
           <marker
             id="arrow-head"
-            markerWidth="10"
-            markerHeight="10"
-            refX="7"
-            refY="5"
+            markerWidth={ARROW_HEAD_LENGTH}
+            markerHeight={ARROW_HEAD_WIDTH}
+            markerUnits="userSpaceOnUse"
+            refX={ARROW_HEAD_LENGTH}
+            refY={ARROW_HEAD_WIDTH / 2}
             orient="auto"
           >
-            <path d="M0 0 L10 5 L0 10 Z" fill="rgba(224, 163, 46, 0.85)" />
+            <path
+              d={`M0 0 L${ARROW_HEAD_LENGTH} ${ARROW_HEAD_WIDTH / 2} L0 ${ARROW_HEAD_WIDTH} Z`}
+              fill="rgba(61, 158, 99, 0.65)"
+            />
           </marker>
           <marker
             id="arrow-head-best"
-            markerWidth="10"
-            markerHeight="10"
-            refX="7"
-            refY="5"
+            markerWidth={ARROW_HEAD_LENGTH}
+            markerHeight={ARROW_HEAD_WIDTH}
+            markerUnits="userSpaceOnUse"
+            refX={ARROW_HEAD_LENGTH}
+            refY={ARROW_HEAD_WIDTH / 2}
             orient="auto"
           >
-            <path d="M0 0 L10 5 L0 10 Z" fill="rgba(61, 158, 99, 0.9)" />
+            <path
+              d={`M0 0 L${ARROW_HEAD_LENGTH} ${ARROW_HEAD_WIDTH / 2} L0 ${ARROW_HEAD_WIDTH} Z`}
+              fill="rgba(129, 182, 76, 0.75)"
+            />
+          </marker>
+          <marker
+            id="arrow-head-premove"
+            markerWidth={ARROW_HEAD_LENGTH}
+            markerHeight={ARROW_HEAD_WIDTH}
+            markerUnits="userSpaceOnUse"
+            refX={ARROW_HEAD_LENGTH}
+            refY={ARROW_HEAD_WIDTH / 2}
+            orient="auto"
+          >
+            <path
+              d={`M0 0 L${ARROW_HEAD_LENGTH} ${ARROW_HEAD_WIDTH / 2} L0 ${ARROW_HEAD_WIDTH} Z`}
+              fill="rgba(232, 89, 12, 0.65)"
+            />
           </marker>
         </defs>
         {arrows.map((arrow) => {
-          const from = squareCenter(arrow.from, orientation);
-          const to = squareCenter(arrow.to, orientation);
+          const line = arrowLineEnds(arrow.from, arrow.to, orientation);
           return (
             <line
               key={`${arrow.from}-${arrow.to}`}
-              x1={from.x}
-              y1={from.y}
-              x2={to.x}
-              y2={to.y}
-              stroke="rgba(224, 163, 46, 0.85)"
-              strokeWidth="14"
-              strokeLinecap="round"
+              x1={line.x1}
+              y1={line.y1}
+              x2={line.x2}
+              y2={line.y2}
+              stroke="rgba(61, 158, 99, 0.65)"
+              strokeWidth={ARROW_SHAFT_WIDTH}
+              strokeLinecap="butt"
               markerEnd="url(#arrow-head)"
             />
           );
         })}
+        {premove && premoveLine ? (
+          <line
+            key={`premove-${premove.from}-${premove.to}`}
+            x1={premoveLine.x1}
+            y1={premoveLine.y1}
+            x2={premoveLine.x2}
+            y2={premoveLine.y2}
+            stroke="rgba(232, 89, 12, 0.65)"
+            strokeWidth={ARROW_SHAFT_WIDTH}
+            strokeLinecap="butt"
+            markerEnd="url(#arrow-head-premove)"
+          />
+        ) : null}
         {externalArrows.map((arrow) => {
-          const from = squareCenter(arrow.from, orientation);
-          const to = squareCenter(arrow.to, orientation);
+          const line = arrowLineEnds(arrow.from, arrow.to, orientation);
           return (
             <line
               key={`best-${arrow.from}-${arrow.to}`}
-              x1={from.x}
-              y1={from.y}
-              x2={to.x}
-              y2={to.y}
-              stroke="rgba(61, 158, 99, 0.9)"
-              strokeWidth="16"
-              strokeLinecap="round"
+              x1={line.x1}
+              y1={line.y1}
+              x2={line.x2}
+              y2={line.y2}
+              stroke="rgba(129, 182, 76, 0.75)"
+              strokeWidth={ARROW_SHAFT_WIDTH}
+              strokeLinecap="butt"
               markerEnd="url(#arrow-head-best)"
             />
           );

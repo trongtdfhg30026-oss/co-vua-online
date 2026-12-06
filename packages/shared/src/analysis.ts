@@ -166,6 +166,8 @@ export interface PrimaryLabelInput {
   loss: number;
   /** Số nước chiếu hết chậm hơn nước tốt nhất; chỉ đặt khi cả hai đều là mate. */
   mateSlowerBy?: number;
+  /** Nước đã đi chiếu hết đối thủ (terminal === "checkmate" của pipeline). */
+  isCheckmate?: boolean;
 }
 
 export function determinePrimaryLabel(input: PrimaryLabelInput): PrimaryLabel {
@@ -173,6 +175,9 @@ export function determinePrimaryLabel(input: PrimaryLabelInput): PrimaryLabel {
   // mọi nước đều dẫn tới bị chiếu hết: thế chiếu hết có 0 nước hợp lệ
   // nên cũng không phải Bắt buộc.
   if (input.legalMoveCount === 1) return "forced";
+  // Chiếu hết mà là nước tốt nhất thì luôn là Tốt nhất, kể cả khi nước
+  // đó nằm trong sách khai cuộc hay đủ điều kiện Tuyệt vời.
+  if (input.isCheckmate && input.isBest) return "best";
   if (input.isTheory) return "theory";
   if (input.isBrilliant) return "brilliant";
   if (input.isGreat) return "great";

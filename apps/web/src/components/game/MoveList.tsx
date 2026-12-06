@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Move } from "@co-vua/shared";
+import { PieceIcon } from "../board/PieceIcon";
 
 interface MoveListProps {
   moves: Move[];
@@ -25,13 +26,25 @@ export function MoveList({ moves }: MoveListProps): React.JSX.Element {
     );
   }
 
-  const rows: { num: number; white: string | undefined; black: string | undefined }[] = [];
+  const rows: { num: number; white: Move | undefined; black: Move | undefined }[] = [];
   for (let i = 0; i < moves.length; i += 2) {
     rows.push({
       num: i / 2 + 1,
-      white: moves[i]?.san,
-      black: moves[i + 1]?.san,
+      white: moves[i],
+      black: moves[i + 1],
     });
+  }
+
+  function cell(move: Move | undefined, isCurrent: boolean): React.JSX.Element {
+    if (!move) return <td />;
+    return (
+      <td>
+        <span className={isCurrent ? "move-san current" : "move-san"}>
+          <PieceIcon type={move.piece} color={move.color} className="move-piece-icon" />
+          {move.san}
+        </span>
+      </td>
+    );
   }
 
   return (
@@ -41,32 +54,14 @@ export function MoveList({ moves }: MoveListProps): React.JSX.Element {
           {rows.map((row) => (
             <tr key={row.num}>
               <td className="move-num">{row.num}.</td>
-              <td>
-                <span
-                  className={
-                    moves.length % 2 === 1 &&
-                    row.num === Math.ceil(moves.length / 2)
-                      ? "move-san current"
-                      : "move-san"
-                  }
-                >
-                  {row.white ?? ""}
-                </span>
-              </td>
-              <td>
-                {row.black ? (
-                  <span
-                    className={
-                      moves.length % 2 === 0 &&
-                      row.num === moves.length / 2
-                        ? "move-san current"
-                        : "move-san"
-                    }
-                  >
-                    {row.black}
-                  </span>
-                ) : null}
-              </td>
+              {cell(
+                row.white,
+                moves.length % 2 === 1 && row.num === Math.ceil(moves.length / 2),
+              )}
+              {cell(
+                row.black,
+                moves.length % 2 === 0 && row.num === moves.length / 2,
+              )}
             </tr>
           ))}
         </tbody>

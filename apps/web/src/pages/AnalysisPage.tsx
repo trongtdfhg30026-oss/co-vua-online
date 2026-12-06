@@ -1,12 +1,32 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ChessGame } from "@co-vua/shared";
 import { AnalysisView } from "../components/analysis/AnalysisView";
+import type { AnalysisPlayer } from "../components/analysis/AnalysisView";
 
 interface LocationState {
   sans?: string[];
   pgn?: string;
   title?: string;
+  /** Tên + Elo do trang mở phân tích truyền sang (ván online lấy từ API). */
+  whitePlayer?: AnalysisPlayer | undefined;
+  blackPlayer?: AnalysisPlayer | undefined;
+}
+
+/** Đọc tên kỳ thủ từ header White/Black của PGN, nếu có. */
+function pgnPlayer(pgn: string, tag: "White" | "Black"): string | null {
+  const match = pgn.match(new RegExp(`\\[${tag} "([^"]+)"\\]`));
+  const name = match?.[1]?.trim() ?? "";
+  // chess.js ghi "?" khi không biết tên kỳ thủ: coi như không có tên.
+  return name === "" || name === "?" ? null : name;
+}
+
+/** Đọc Elo kỳ thủ từ header WhiteElo/BlackElo của PGN, nếu có. */
+function pgnElo(pgn: string, tag: "WhiteElo" | "BlackElo"): number | null {
+  const match = pgn.match(new RegExp(`\\[${tag} "(\\d+)"\\]`));
+  if (!match?.[1]) return null;
+  const n = Number.parseInt(match[1], 10);
+  return Number.isFinite(n) ? n : null;
 }
 
 /**
@@ -23,6 +43,29 @@ export function AnalysisPage(): React.JSX.Element {
   const [input, setInput] = useState("");
   const [parseError, setParseError] = useState<string | null>(null);
   const [viewKey, setViewKey] = useState(0);
+
+  // Nút "Nhập PGN" trong trang phân tích navigate về "/analysis" không
+  // kèm state: về lại form nhập PGN thay vì giữ ván cũ.
+  useEffect(() => {
+    if (!state.sans) {
+      setSans(null);
+      setPgn("");
+      setTitle("Phân tích ván đấu");
+    }
+  }, [state.sans]);
+
+  // Tên + Elo ưu tiên lấy từ state điều hướng (ván online truyền từ
+  // API xem lại ván); không có thì đọc header PGN (tên + Elo nếu có).
+  const whitePlayer = useMemo<AnalysisPlayer | undefined>(() => {
+    if (state.whitePlayer) return state.whitePlayer;
+    const name = pgnPlayer(pgn, "White");
+    return name ? { name, rating: pgnElo(pgn, "WhiteElo") } : undefined;
+  }, [state.whitePlayer, pgn]);
+  const blackPlayer = useMemo<AnalysisPlayer | undefined>(() => {
+    if (state.blackPlayer) return state.blackPlayer;
+    const name = pgnPlayer(pgn, "Black");
+    return name ? { name, rating: pgnElo(pgn, "BlackElo") } : undefined;
+  }, [state.blackPlayer, pgn]);
 
   function handleAnalyzePgn(): void {
     try {
@@ -51,6 +94,8 @@ export function AnalysisPage(): React.JSX.Element {
         heading={title}
         autoStart
         onBack={() => setSans(null)}
+        whitePlayer={whitePlayer}
+        blackPlayer={blackPlayer}
       />
     );
   }

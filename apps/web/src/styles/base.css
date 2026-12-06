@@ -52,6 +52,15 @@ img {
   flex: none;
 }
 
+/* Icon render SVG inline: thẻ <svg> gốc có width/height 24, phải ép về
+   đúng khung .icon/.icon-sm; stroke="currentColor" kế thừa màu chữ. */
+.icon svg,
+.icon-sm svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 /* Header: 1 hàng duy nhất, logo + nút chuyển theme. */
 .app-header {
   height: 56px;
@@ -74,12 +83,14 @@ img {
   min-height: 44px;
 }
 
-/* Logo riêng cho cả 2 theme: ô vuông hổ phách + Vua Đen cburnett. */
+/* Logo riêng cho cả 2 theme: ô vuông hổ phách + Vua Đen cburnett.
+   Giữ nguyên màu hổ phách của logo (token --brand), không đổi theo
+   accent xanh lá của giao diện mới. */
 .brand-logo {
   width: 32px;
   height: 32px;
   flex: none;
-  background: var(--accent);
+  background: var(--brand);
   border-radius: 6px;
   display: grid;
   place-items: center;
@@ -118,6 +129,12 @@ img {
 }
 
 @media (max-width: 640px) {
+  /* Mobile: header thấp hơn (48px thay vì 56px) để màn kết thúc ván
+     ở 390px vừa khung hình không cuộn (đo thật: tràn 95px). */
+  .app-header {
+    height: 48px;
+  }
+
   .brand-text {
     display: none;
   }

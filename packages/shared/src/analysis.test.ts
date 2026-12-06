@@ -177,6 +177,55 @@ describe("nhãn chính và nhãn đặc biệt", () => {
     expect(determinePrimaryLabel({ ...base, isTheory: true })).toBe("theory");
   });
 
+  it("chiếu hết mà là nước tốt nhất thì luôn là Tốt nhất, trước Lý thuyết và Tuyệt vời", () => {
+    const base = {
+      legalMoveCount: 5,
+      isTheory: false,
+      isBrilliant: false,
+      isGreat: false,
+      isBest: true,
+      isMissed: false,
+      loss: 0,
+      isCheckmate: true,
+    };
+    expect(determinePrimaryLabel(base)).toBe("best");
+    // Kể cả khi nước chiếu hết nằm trong sách khai cuộc.
+    expect(determinePrimaryLabel({ ...base, isTheory: true })).toBe("best");
+    // Kể cả khi nước chiếu hết đủ điều kiện Tuyệt vời.
+    expect(determinePrimaryLabel({ ...base, isGreat: true })).toBe("best");
+  });
+
+  it("bắt buộc vẫn đứng trước chiếu hết tốt nhất", () => {
+    expect(
+      determinePrimaryLabel({
+        legalMoveCount: 1,
+        isTheory: false,
+        isBrilliant: false,
+        isGreat: false,
+        isBest: true,
+        isMissed: false,
+        loss: 0,
+        isCheckmate: true,
+      }),
+    ).toBe("forced");
+  });
+
+  it("mate chậm hơn không phải nước tốt nhất thì vẫn là Xuất sắc", () => {
+    expect(
+      determinePrimaryLabel({
+        legalMoveCount: 5,
+        isTheory: false,
+        isBrilliant: false,
+        isGreat: false,
+        isBest: false,
+        isMissed: false,
+        loss: 0,
+        mateSlowerBy: 3,
+        isCheckmate: true,
+      }),
+    ).toBe("excellent");
+  });
+
   it("thiên tài cần thí từ 2 điểm trở lên và loại trừ ăn lại", () => {
     const base = {
       sacrificePoints: 3,

@@ -494,6 +494,7 @@ export function classifyGameMoves(input: ClassifyGameInput): GameAnalysis {
       isMissed: boolean;
       loss: number;
       mateSlowerBy?: number;
+      isCheckmate: boolean;
     } = {
       legalMoveCount: input.legalMoveCounts[i] ?? 0,
       isTheory: openingName !== null,
@@ -502,6 +503,10 @@ export function classifyGameMoves(input: ClassifyGameInput): GameAnalysis {
       isBest,
       isMissed,
       loss,
+      // Dùng tín hiệu terminal của pipeline, không dùng SAN kết thúc
+      // bằng "#": fixture mate chậm hơn cố ý đặt terminal=null để kiểm
+      // nhánh mateSlowerBy nên dùng SAN sẽ phá test đó.
+      isCheckmate: terminal === "checkmate",
     };
     if (mateSlowerBy !== undefined) labelInput.mateSlowerBy = mateSlowerBy;
     const label = determinePrimaryLabel(labelInput);

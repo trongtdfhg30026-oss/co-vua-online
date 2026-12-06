@@ -5,6 +5,11 @@ import { PieceIcon } from "../board/PieceIcon";
 /* Ngưỡng đồng hồ thấp: dưới 20 giây chuyển sang đỏ (theo mẫu đã duyệt). */
 const LOW_TIME_MS = 20000;
 
+/**
+ * Thanh kỳ thủ trên/dưới bàn cờ (kiểu chess.com): chấm màu + tên (+ Elo
+ * nếu có) + quân đã ăn, đồng hồ căn phải. Thanh của bên đang tới lượt
+ * có viền trái xanh lá; dưới 20 giây đồng hồ đỏ.
+ */
 export function ClockPanel({
   label,
   sub,
@@ -14,6 +19,7 @@ export function ClockPanel({
   captured,
   capturedLabel,
   side,
+  rating,
 }: {
   label: string;
   sub?: string;
@@ -23,30 +29,34 @@ export function ClockPanel({
   captured?: { pieces: string[]; score: number };
   capturedLabel?: string;
   side: "opp" | "own";
+  rating?: number | null;
 }): React.JSX.Element {
   const low = ms <= LOW_TIME_MS;
   return (
     <div
-      className={`clock clock-row ${side}${active ? " clock-active" : ""}${
-        low ? " clock-low" : ""
+      className={`player-bar ${side}${active ? " player-bar-active" : ""}${
+        low ? " player-bar-low" : ""
       }`}
     >
-      <div className="clock-player">
-        <span className={`color-dot ${color === "w" ? "white" : "black"}`} aria-hidden="true" />
-        <span className="clock-name-col">
-          <span className="clock-name">{label}</span>
-          {sub ? <span className="clock-sub">{sub}</span> : null}
+      <span className={`color-dot ${color === "w" ? "white" : "black"}`} aria-hidden="true" />
+      <span className="player-bar-name-col">
+        <span className="player-bar-name">
+          {label}
+          {rating != null ? (
+            <span className="player-bar-rating"> ({Math.round(rating)})</span>
+          ) : null}
+          {sub ? <span className="player-bar-sub"> · {sub}</span> : null}
         </span>
-        {captured && captured.pieces.length > 0 ? (
-          <CapturedRow
-            pieces={captured.pieces}
-            score={captured.score}
-            label={capturedLabel ?? ""}
-          />
-        ) : null}
-      </div>
+      </span>
+      {captured && captured.pieces.length > 0 ? (
+        <CapturedRow
+          pieces={captured.pieces}
+          score={captured.score}
+          label={capturedLabel ?? ""}
+        />
+      ) : null}
       <span
-        className="clock-time"
+        className="player-bar-clock"
         aria-label={`Đồng hồ ${label}: ${formatClock(ms)}`}
       >
         {formatClock(ms)}

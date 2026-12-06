@@ -1,0 +1,141 @@
+{
+  "measure": {
+    "theme": "dark",
+    "nav": {
+      "button": {
+        "x": 941,
+        "y": 600,
+        "w": 71,
+        "h": 40
+      },
+      "icon": {
+        "x": 967,
+        "y": 611,
+        "w": 18,
+        "h": 18
+      },
+      "iconColor": "rgb(237, 236, 234)",
+      "buttonBg": "rgb(32, 31, 30)",
+      "buttonColor": "rgb(237, 236, 234)",
+      "label": "Về đầu ván"
+    },
+    "themeToggle": {
+      "button": {
+        "x": 1388,
+        "y": 2,
+        "w": 36,
+        "h": 36
+      },
+      "icon": {
+        "x": 1396,
+        "y": 10,
+        "w": 20,
+        "h": 20
+      },
+      "iconColor": "rgb(237, 236, 234)",
+      "buttonBg": "rgba(0, 0, 0, 0)",
+      "buttonColor": "rgb(237, 236, 234)",
+      "label": "Chuyển sang chế độ sáng"
+    },
+    "nextGreen": {
+      "button": {
+        "x": 1108,
+        "y": 278,
+        "w": 199,
+        "h": 38
+      },
+      "icon": {
+        "x": 1237,
+        "y": 286,
+        "w": 20,
+        "h": 20
+      },
+      "iconColor": "rgb(31, 31, 31)",
+      "buttonBg": "rgba(0, 0, 0, 0)",
+      "buttonColor": "rgb(31, 31, 31)",
+      "label": "Tiếp theo"
+    },
+    "tab": {
+      "button": {
+        "x": 941,
+        "y": 324,
+        "w": 183,
+        "h": 40
+      },
+      "icon": null,
+      "iconColor": null,
+      "buttonBg": "rgba(0, 0, 0, 0)",
+      "buttonColor": "rgb(168, 162, 155)",
+      "label": "Tổng quan"
+    }
+  },
+  "measureLight": {
+    "nav": {
+      "button": {
+        "x": 941,
+        "y": 600,
+        "w": 71,
+        "h": 40
+      },
+      "icon": {
+        "x": 967,
+        "y": 611,
+        "w": 18,
+        "h": 18
+      },
+      "iconColor": "rgb(31, 31, 31)",
+      "buttonBg": "rgb(240, 238, 235)",
+      "buttonColor": "rgb(31, 31, 31)",
+      "label": "Về đầu ván"
+    },
+    "themeToggle": {
+      "button": {
+        "x": 1388,
+        "y": 2,
+        "w": 36,
+        "h": 36
+      },
+      "icon": {
+        "x": 1396,
+        "y": 10,
+        "w": 20,
+        "h": 20
+      },
+      "iconColor": "rgb(31, 31, 31)",
+      "buttonBg": "rgb(240, 238, 235)",
+      "buttonColor": "rgb(31, 31, 31)",
+      "label": "Chuyển sang chế độ tối"
+    },
+    "nextGreen": {
+      "button": {
+        "x": 1108,
+        "y": 278,
+        "w": 199,
+        "h": 38
+      },
+      "icon": {
+        "x": 1237,
+        "y": 286,
+        "w": 20,
+        "h": 20
+      },
+      "iconColor": "rgb(31, 31, 31)",
+      "buttonBg": "rgba(0, 0, 0, 0)",
+      "buttonColor": "rgb(31, 31, 31)",
+      "label": "Tiếp theo"
+    },
+    "tab": {
+      "button": {
+        "x": 941,
+        "y": 324,
+        "w": 183,
+        "h": 40
+      },
+      "icon": null,
+      "iconColor": null,
+      "buttonBg": "rgba(0, 0, 0, 0)",
+      "buttonColor": "rgb(91, 88, 83)",
+      "label": "Tổng quan"
+    }
+  }
+}

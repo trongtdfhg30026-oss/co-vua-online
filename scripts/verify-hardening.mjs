@@ -77,7 +77,8 @@ async function measure(page) {
  * chiều cao ~38px, đáy dải nằm trên đỉnh panel danh sách nước (không
  * chồng lấn), điểm giữa danh sách nước không bị dải che
  * (elementFromPoint trả về phần tử trong danh sách nước), đồng thời bàn
- * cờ và cả hai đồng hồ vẫn trọn trong viewport, trang không cuộn dọc.
+ * cờ và cả hai đồng hồ (nay nằm trong 2 thanh kỳ thủ trên/dưới bàn cờ,
+ * class .player-bar-clock) vẫn trọn trong viewport, trang không cuộn dọc.
  */
 async function offlineStripNoOverlap(page, label) {
   const info = await page.evaluate(() => {
@@ -85,7 +86,7 @@ async function offlineStripNoOverlap(page, label) {
     const moveCard = document.querySelector(".tab-panel")?.getBoundingClientRect();
     const moveList = document.querySelector(".move-list")?.getBoundingClientRect();
     const board = document.querySelector(".board")?.getBoundingClientRect();
-    const clocks = [...document.querySelectorAll(".clock")].map((el) =>
+    const clocks = [...document.querySelectorAll(".player-bar-clock")].map((el) =>
       el.getBoundingClientRect(),
     );
     const within = (r) =>
@@ -126,14 +127,18 @@ async function offlineStripNoOverlap(page, label) {
 }
 
 /**
- * Màn chờ đối thủ: panel chỉ có link mời (không còn đồng hồ — đồng hồ
- * chỉ hiện khi ván đã bắt đầu). Kiểm tra trang không cuộn dọc, bàn cờ
- * trọn trong viewport, link mời và nút Sao chép hiển thị.
+ * Màn chờ đối thủ: panel chỉ có link mời; 2 thanh kỳ thủ trên/dưới bàn
+ * cờ (kiểu chess.com) vẫn hiện với đồng hồ ban đầu, cả hai phải trọn
+ * trong viewport. Kiểm tra trang không cuộn dọc, bàn cờ trọn trong
+ * viewport, link mời và nút Sao chép hiển thị.
  */
 async function waitingInViewport(page, label) {
   const info = await page.evaluate(() => {
     const board = document.querySelector(".board")?.getBoundingClientRect();
     const invite = document.querySelector("#invite-link")?.getBoundingClientRect();
+    const clocks = [...document.querySelectorAll(".player-bar-clock")].map((el) =>
+      el.getBoundingClientRect(),
+    );
     const within = (r) =>
       r &&
       r.top >= 0 &&
@@ -145,13 +150,13 @@ async function waitingInViewport(page, label) {
       innerH: window.innerHeight,
       boardOk: within(board),
       inviteOk: within(invite) && invite.width > 0,
-      clocks: document.querySelectorAll(".clock").length,
+      clocksOk: clocks.length === 2 && clocks.every(within),
     };
   });
   log(
     label,
-    info.scrollH <= info.innerH && info.boardOk && info.inviteOk && info.clocks === 0,
-    `scrollH=${info.scrollH}/${info.innerH} boardOk=${info.boardOk} inviteOk=${info.inviteOk} clocks=${info.clocks}`,
+    info.scrollH <= info.innerH && info.boardOk && info.inviteOk && info.clocksOk,
+    `scrollH=${info.scrollH}/${info.innerH} boardOk=${info.boardOk} inviteOk=${info.inviteOk} clocksOk=${info.clocksOk}`,
   );
 }
 
@@ -164,7 +169,7 @@ async function waitingInViewport(page, label) {
 async function boardClocksInViewport(page, label) {
   const info = await page.evaluate(() => {
     const board = document.querySelector(".board")?.getBoundingClientRect();
-    const clocks = [...document.querySelectorAll(".clock")].map((el) =>
+    const clocks = [...document.querySelectorAll(".player-bar-clock")].map((el) =>
       el.getBoundingClientRect(),
     );
     const within = (r) =>

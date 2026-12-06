@@ -5,12 +5,15 @@ import { ChessGame } from "@co-vua/shared";
 import type { Color, OnlineGameState } from "@co-vua/shared";
 import { Chessboard } from "../components/board/Chessboard";
 import type { Premove } from "../components/board/Chessboard";
+import type { AnalysisPlayer } from "../components/analysis/AnalysisView";
 import { ClockPanel } from "../components/game/GamePanels";
 import { MoveList } from "../components/game/MoveList";
 import { ConfirmDialog, Dialog } from "../components/ui/Dialog";
 import { Icon } from "../components/ui/Icon";
 import { EmptyState, ErrorState, LoadingState, OfflineBanner } from "../components/ui/Status";
 import { capturedPieces } from "../lib/format";
+import { fetchGame } from "../lib/api";
+import type { ReviewPlayer } from "../lib/api";
 import {
   createOnlineSocket,
   getGuestId,
@@ -23,6 +26,17 @@ type Connection = "connecting" | "connected" | "reconnecting" | "error";
 
 function colorName(color: Color): string {
   return color === "w" ? "Trắng" : "Đen";
+}
+
+/**
+ * Tên + Elo trước ván của một kỳ thủ đã đăng nhập, để hiện trên thanh
+ * kỳ thủ của trang phân tích. Khách (null) -> undefined để trang phân
+ * tích giữ "Trắng"/"Đen" — hai bên cùng "Khách" sẽ gây nhầm. Định dạng
+ * tên giống playerLabel ở GameReviewPage.
+ */
+function apiAnalysisPlayer(p: ReviewPlayer | null): AnalysisPlayer | undefined {
+  if (!p) return undefined;
+  return { name: `${p.displayName} (@${p.username})`, rating: p.ratingBefore };
 }
 
 function resultText(state: OnlineGameState): { title: string; detail: string } {
@@ -102,9 +116,36 @@ export function OnlineGamePage(): React.JSX.Element {
   }, []);
   const [tab, setTab] = useState<"moves" | "chat">("moves");
   const [chatSheetOpen, setChatSheetOpen] = useState(false);
+  // Tên + Elo kỳ thủ từ API xem lại ván (socket không gửi tên): khách
+  // (null) thì hiện "Trắng"/"Đen". Lấy không được thì vẫn chơi bình
+  // thường, chỉ không hiện tên.
+  const [players, setPlayers] = useState<{
+    white: ReviewPlayer | null;
+    black: ReviewPlayer | null;
+  } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setPlayers(null);
+    void (async () => {
+      try {
+        const res = await fetchGame(gameId);
+        if (alive && res.ok && res.data) {
+          setPlayers({ white: res.data.game.white, black: res.data.game.black });
+        }
+      } catch {
+        // bỏ qua, hiện tên màu như trước
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [gameId]);
 
   const socketRef = useRef<Socket | null>(null);
   const stateRef = useRef<OnlineGameState | null>(null);
+  // Chặn bấm đúp nút "Phân tích ván đấu" khi đang lấy tên kỳ thủ.
+  const openingAnalysisRef = useRef(false);
   const prevPlyRef = useRef(0);
   const inviteRef = useRef<HTMLTextAreaElement | null>(null);
   stateRef.current = state;
@@ -472,6 +513,15 @@ export function OnlineGamePage(): React.JSX.Element {
     orientation === "w" ? captured.capturedByWhite : captured.capturedByBlack;
   const ownScore =
     orientation === "w" ? captured.materialDiffWhite : -captured.materialDiffWhite;
+  // Tên hiển thị trên thanh kỳ thủ: tên tài khoản + Elo trước ván nếu
+  // có, khách thì chỉ tên màu.
+  function playerBarName(color: Color): { label: string; rating: number | null } {
+    const p = color === "w" ? players?.white : players?.black;
+    if (!p) return { label: colorName(color), rating: null };
+    return { label: `${p.displayName} (@${p.username})`, rating: p.ratingBefore };
+  }
+  const oppBar = playerBarName(oppColor);
+  const ownBar = playerBarName(orientation);
   const canAbort = isPlayer && state.status === "playing" && state.ply < 2;
   // Panel (đồng hồ, tab nước đi/chat, nút điều khiển) phải ở lại cả sau
   // khi ván kết thúc: ẩn nó cùng bảng kết quả thì người chơi mất luôn tab
@@ -527,6 +577,17 @@ export function OnlineGamePage(): React.JSX.Element {
     <div>
       <div className="play-layout">
         <section className="play-board-col" aria-label="Bàn cờ và đồng hồ">
+          <ClockPanel
+            label={oppBar.label}
+            sub="Đối thủ"
+            ms={orientation === "w" ? clocks.b : clocks.w}
+            active={state.status === "playing" && state.turn === oppColor}
+            color={oppColor}
+            captured={{ pieces: oppCaptured, score: oppScore }}
+            capturedLabel={`Quân ${colorName(oppColor)} đã ăn`}
+            side="opp"
+            rating={oppBar.rating}
+          />
           <Chessboard
             game={localGame}
             orientation={orientation}
@@ -537,6 +598,18 @@ export function OnlineGamePage(): React.JSX.Element {
             myColor={myColor}
             premove={premove}
             onPremove={(from, to, promotion) => setPremove({ from, to, promotion })}
+            onCancelPremove={() => setPremove(null)}
+          />
+          <ClockPanel
+            label={ownBar.label}
+            sub="Bạn"
+            ms={orientation === "w" ? clocks.w : clocks.b}
+            active={state.status === "playing" && state.turn === orientation}
+            color={orientation}
+            captured={{ pieces: ownCaptured, score: ownScore }}
+            capturedLabel={`Quân ${colorName(orientation)} đã ăn`}
+            side="own"
+            rating={ownBar.rating}
           />
           <p className="turn-line">
             {isFinished
@@ -686,19 +759,40 @@ export function OnlineGamePage(): React.JSX.Element {
                   className="btn btn-secondary"
                   disabled={state.moves.length === 0}
                   onClick={() => {
-                    let pgn = "";
-                    try {
-                      pgn = ChessGame.fromMoves(state.moves).pgn();
-                    } catch {
-                      pgn = "";
-                    }
-                    void navigate("/analysis", {
-                      state: {
-                        sans: state.moves,
-                        pgn,
-                        title: "Phân tích ván online",
-                      },
-                    });
+                    if (openingAnalysisRef.current) return;
+                    openingAnalysisRef.current = true;
+                    void (async () => {
+                      let pgn = "";
+                      try {
+                        pgn = ChessGame.fromMoves(state.moves).pgn();
+                      } catch {
+                        pgn = "";
+                      }
+                      // State socket không có tên kỳ thủ: lấy tên + Elo
+                      // từ API xem lại ván (ván đã lưu DB từ lúc tạo).
+                      // Lấy không được thì vẫn mở phân tích, chỉ hiện
+                      // Trắng/Đen như trước — không chặn người dùng.
+                      let whitePlayer: AnalysisPlayer | undefined;
+                      let blackPlayer: AnalysisPlayer | undefined;
+                      try {
+                        const res = await fetchGame(gameId);
+                        if (res.ok && res.data) {
+                          whitePlayer = apiAnalysisPlayer(res.data.game.white);
+                          blackPlayer = apiAnalysisPlayer(res.data.game.black);
+                        }
+                      } catch {
+                        // bỏ qua, mở phân tích không tên kỳ thủ
+                      }
+                      void navigate("/analysis", {
+                        state: {
+                          sans: state.moves,
+                          pgn,
+                          title: "Phân tích ván online",
+                          whitePlayer,
+                          blackPlayer,
+                        },
+                      });
+                    })();
                   }}
                 >
                   <Icon name="zap" />
@@ -738,17 +832,6 @@ export function OnlineGamePage(): React.JSX.Element {
           ) : null}
           {showGamePanel ? (
             <>
-              <ClockPanel
-                label={colorName(oppColor)}
-                sub="Đối thủ"
-                ms={orientation === "w" ? clocks.b : clocks.w}
-                active={state.status === "playing" && state.turn === oppColor}
-                color={oppColor}
-                captured={{ pieces: oppCaptured, score: oppScore }}
-                capturedLabel={`Quân ${colorName(oppColor)} đã ăn`}
-                side="opp"
-              />
-              <div className="panel-divider" />
               <div className="tabs" role="tablist" aria-label="Nước đi và chat">
                 <button
                   type="button"
@@ -836,16 +919,6 @@ export function OnlineGamePage(): React.JSX.Element {
                   </button>
                 </div>
               ) : null}
-              <ClockPanel
-                label={colorName(orientation)}
-                sub="Bạn"
-                ms={orientation === "w" ? clocks.w : clocks.b}
-                active={state.status === "playing" && state.turn === orientation}
-                color={orientation}
-                captured={{ pieces: ownCaptured, score: ownScore }}
-                capturedLabel={`Quân ${colorName(orientation)} đã ăn`}
-                side="own"
-              />
             </>
           ) : null}
         </aside>

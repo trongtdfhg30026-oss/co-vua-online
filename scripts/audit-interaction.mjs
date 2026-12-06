@@ -160,6 +160,76 @@ async function noPageScroll(page, label) {
   );
   log(`không cuộn dọc trang: ${label}`, over <= 0, over > 0 ? `cuộn ${over}px` : "");
 }
+// Icon hiển thị thật (hồi quy lỗi icon vô hình 2026-12-06): icon Lucide
+// render SVG inline nên stroke="currentColor" kế thừa màu chữ của nút
+// chứa nó. Kiểm tra bằng computed style: màu chữ của svg phải tương phản
+// >= 4.5:1 với nền của nút chứa nó (nền trong suốt thì lấy tổ tiên gần
+// nhất có nền). Đồng thời khẳng định không còn <img class="icon">: SVG
+// trong <img> là document riêng, currentColor về đen, không kế thừa.
+async function auditIcons(page, label) {
+  const res = await page.evaluate(() => {
+    const parse = (s) => {
+      const m = (s ?? "").match(/rgba?\(([^)]+)\)/);
+      if (!m) return null;
+      const [r, g, b, a = 1] = m[1].split(",").map(Number);
+      return [r, g, b, a];
+    };
+    const lum = ([r, g, b]) => {
+      const f = (c) => {
+        c /= 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const contrast = (a, b) => {
+      const l1 = lum(a);
+      const l2 = lum(b);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    const bgOf = (el) => {
+      let node = el;
+      while (node) {
+        const c = parse(getComputedStyle(node).backgroundColor);
+        if (c && c[3] > 0) return c.slice(0, 3);
+        node = node.parentElement;
+      }
+      return [255, 255, 255];
+    };
+    const items = [];
+    for (const svg of document.querySelectorAll(".icon svg, .icon-sm svg")) {
+      const box = svg.getBoundingClientRect();
+      if (box.width < 2 || box.height < 2) continue;
+      const host = svg.closest("button, a, [role='button']") ?? svg.parentElement;
+      const fg = parse(getComputedStyle(svg).color);
+      const bg = bgOf(host);
+      if (!fg) continue;
+      const ratio = contrast(fg.slice(0, 3), bg);
+      const name =
+        host.getAttribute("aria-label") ??
+        (host.textContent ?? "").trim().slice(0, 24) ??
+        svg.parentElement.className;
+      items.push({ name, ratio: Math.round(ratio * 100) / 100 });
+    }
+    return {
+      imgIcons: document.querySelectorAll("img.icon, img.icon-sm").length,
+      inlineIcons: items.length,
+      items: items.sort((a, b) => a.ratio - b.ratio),
+    };
+  });
+  log(
+    `icon không còn render bằng <img>: ${label}`,
+    res.imgIcons === 0,
+    `img.icon=${res.imgIcons}`,
+  );
+  const worst = res.items[0];
+  log(
+    `icon SVG inline tương phản >= 4.5:1 với nền nút: ${label}`,
+    res.inlineIcons > 0 && res.items.every((i) => i.ratio >= 4.5),
+    res.inlineIcons === 0
+      ? "không thấy icon inline nào"
+      : `${res.inlineIcons} icon, thấp nhất ${worst.name} ${worst.ratio}:1`,
+  );
+}
 async function registerViaUi(page, username, displayName) {
   await page.goto(`${WEB}/register`);
   await page.getByLabel("Tên hiển thị", { exact: true }).fill(displayName);
@@ -206,6 +276,7 @@ try {
   await page.screenshot({ path: `${OUT}home-1440-dark.png` });
   check("trang chủ tải đủ 3 thể thức", (await page.locator(".format-card").count()) === 3);
   await auditButtons(page, "trang chủ desktop");
+  await auditIcons(page, "trang chủ desktop tối");
   await noHorizontalOverflow(page, "trang chủ desktop");
   await noPageScroll(page, "trang chủ desktop");
 
@@ -262,6 +333,7 @@ try {
   const pressedAfter = await soundBtn.getAttribute("aria-pressed");
   check("nút âm thanh đổi trạng thái khi bấm", pressedBefore !== pressedAfter, `${pressedBefore} -> ${pressedAfter}`);
   await soundBtn.click();
+  await auditIcons(page, "ván tại chỗ desktop tối");
   await page.screenshot({ path: `${OUT}local-1440-dark.png` });
 
   // Phong cấp: a4 b5 axb5 a6 bxa6 Nf6 a7 d5 axb8=Q (click-to-move + hộp chọn).
@@ -336,6 +408,35 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".move-san").length >= 2, undefined, { timeout: 5000 });
   const clickLatency = Date.now() - t0;
   log(`độ trễ click-to-move tới khi nước hiện (ván tại chỗ)`, clickLatency < 300, `${clickLatency}ms`);
+  // Hồi quy lỗi 8a (giữ quân bị biến mất, 2026-12-06): nguyên nhân gốc
+  // là .drag-piece dùng position:fixed nhưng không có left/top nên bóng
+  // kéo rơi khỏi viewport. Kéo chỉ bắt đầu sau khi di chuyển > 8px
+  // (giữ yên không kéo thì quân vẫn nằm nguyên trên ô, đúng hành vi),
+  // nên kéo nhẹ 20px rồi giữ 500ms: quân trên bàn 31 (quân đang giữ
+  // ẩn ở ô gốc đúng logic) + 1 bóng kéo, bóng kéo phải nằm dưới con
+  // trỏ (<=40px).
+  const holdFrom = await squareCenter(page, "g1");
+  await page.mouse.move(holdFrom.x, holdFrom.y);
+  await page.mouse.down();
+  await page.mouse.move(holdFrom.x + 20, holdFrom.y + 12, { steps: 3 });
+  await sleep(500);
+  const holdCounts = await page.evaluate(() => ({
+    board: document.querySelectorAll(".board .piece-img").length,
+    ghost: document.querySelectorAll(".drag-piece img").length,
+  }));
+  const holdGhostCtr = await page.evaluate(() => {
+    const g = document.querySelector(".drag-piece");
+    if (!g) return null;
+    const r = g.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  const holdDist = holdGhostCtr ? Math.round(Math.hypot(holdGhostCtr.x - (holdFrom.x + 20), holdGhostCtr.y - (holdFrom.y + 12))) : -1;
+  await page.mouse.up();
+  check(
+    "giữ quân 500ms sau khi kéo nhẹ: đủ 32 quân thấy được, bóng kéo dưới con trỏ",
+    holdCounts.board === 31 && holdCounts.ghost === 1 && holdDist >= 0 && holdDist <= 40,
+    `tren ban=${holdCounts.board} bong=${holdCounts.ghost} khoang cach=${holdDist}px`,
+  );
 
   } catch (err) {
     log("mục desktop 1440x900 lỗi ngoài dự kiến", false, err instanceof Error ? err.message : String(err));
@@ -441,6 +542,29 @@ try {
   await clickMove(pageB, "e2", "e4");
   await pageA.waitForFunction(() => document.querySelectorAll(".move-san").length >= 2, undefined, { timeout: 5000 });
   check("premove tự chạy khi tới lượt: e5 xuất hiện sau e4", (await moveSans(pageA)).join(" ") === "e4 e5");
+  // Premove hiển thị rõ + hủy được: A (Đen) đặt Ng8-f6 khi chưa tới
+  // lượt — mũi tên cam phải hiện, ô g8/f6 highlight cam; bấm lại g8
+  // thì premove bị hủy, mũi tên cam biến mất, chữ chờ cũng mất.
+  await sq(pageA, "g8").click();
+  await sq(pageA, "f6").click();
+  await sleep(300);
+  const premoveArrow = await pageA.locator('line[marker-end="url(#arrow-head-premove)"]').count();
+  const premoveSquares = await pageA.locator(".square-premove").count();
+  const premoveText2 = (await pageA.locator(".turn-line").textContent()) ?? "";
+  check(
+    "premove hiển thị rõ: mũi tên cam + 2 ô highlight cam + chữ chờ",
+    premoveArrow === 1 && premoveSquares === 2 && premoveText2.includes("Premove đang chờ: g8-f6"),
+    `mui ten=${premoveArrow} o cam=${premoveSquares} "${premoveText2}"`,
+  );
+  await sq(pageA, "g8").click();
+  await sleep(300);
+  const premoveArrowAfter = await pageA.locator('line[marker-end="url(#arrow-head-premove)"]').count();
+  const premoveTextAfter = (await pageA.locator(".turn-line").textContent()) ?? "";
+  check(
+    "bấm lại quân đã đặt premove thì hủy premove (mũi tên + chữ chờ mất)",
+    premoveArrowAfter === 0 && !premoveTextAfter.includes("Premove đang chờ"),
+    `mui ten=${premoveArrowAfter} "${premoveTextAfter}"`,
+  );
   // Xin hòa: B bấm vào nền (backdrop) thay vì nút -> hộp có đóng không?
   await pageB.getByRole("button", { name: "Xin hòa", exact: true }).first().click();
   await pageA.waitForSelector(".dialog", { timeout: 5000 });
@@ -653,6 +777,7 @@ try {
     await themeBtn.click();
     await sleep(300);
     await page.screenshot({ path: `${OUT}home-1440-light.png` });
+    await auditIcons(page, "trang chủ desktop sáng");
     await page.getByRole("link", { name: "Chơi tại chỗ" }).click();
     await page.waitForSelector(".chip-row");
     await page.screenshot({ path: `${OUT}local-1440-light.png` });
@@ -713,6 +838,30 @@ try {
   await touchDrag("e7", "e5");
   await sleep(300);
   check("mobile kéo thả touch e7-e5", (await moveSans(pageM))[1] === "e5", (await moveSans(pageM)).join(" "));
+  // Hồi quy lỗi 8a (cảm ứng): chạm rồi kéo nhẹ 20px (> 8px mới bắt đầu
+  // kéo), giữ 800ms — quân trên bàn 31 + 1 bóng kéo dưới ngón tay,
+  // không quân nào biến mất.
+  const holdM = await squareCenter(pageM, "b1");
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: holdM.x, y: holdM.y, id: 1 }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: holdM.x + 20, y: holdM.y + 12, id: 1 }] });
+  await sleep(800);
+  const holdCountsM = await pageM.evaluate(() => ({
+    board: document.querySelectorAll(".board .piece-img").length,
+    ghost: document.querySelectorAll(".drag-piece img").length,
+  }));
+  const holdGhostM = await pageM.evaluate(() => {
+    const g = document.querySelector(".drag-piece");
+    if (!g) return null;
+    const r = g.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  const holdDistM = holdGhostM ? Math.round(Math.hypot(holdGhostM.x - (holdM.x + 20), holdGhostM.y - (holdM.y + 12))) : -1;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  check(
+    "mobile chạm-giữ 800ms sau khi kéo nhẹ: đủ 32 quân thấy được, bóng kéo dưới ngón tay",
+    holdCountsM.board === 31 && holdCountsM.ghost === 1 && holdDistM >= 0 && holdDistM <= 40,
+    `tren ban=${holdCountsM.board} bong=${holdCountsM.ghost} khoang cach=${holdDistM}px`,
+  );
   await auditButtons(pageM, "ván tại chỗ mobile");
   await noHorizontalOverflow(pageM, "ván tại chỗ mobile");
   // Thanh nút dính đáy ở ván tại chỗ: Xin hòa / Đầu hàng / Hoàn tác /
@@ -769,6 +918,68 @@ try {
   await noHorizontalOverflow(pageM, "phòng chờ mobile");
   } catch (err) {
     log("mục mobile 390px lỗi ngoài dự kiến", false, err instanceof Error ? err.message : String(err));
+  }
+
+  // ---- Hồi quy mũi tên (2026-12-06, user báo mũi tên Nc3 quá bự che
+  // mất quân): vào /analysis, nhập PGN Fool's mate, bấm nước g4 — nước
+  // tốt nhất là Nc3 (b1->c3) — rồi đo hình học mũi tên từ DOM và đếm
+  // quân còn hiện đủ dưới đầu mũi tên. Chuẩn chess.com đo từ video:
+  // thân ~28% cạnh ô, đầu rộng ~44%, đầu dài ~52%. Từ vòng 3, mũi tên
+  // nước tốt nhất đổi vàng opacity 0.65 sang xanh lá #81b64c
+  // opacity 0.75 (chỉ vẽ khi nước vừa đi chưa tối ưu; g4 là blunder
+  // nên vẫn có mũi tên Nc3 ở đây).
+  try {
+    const ctxArrow = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const pageArrow = await ctxArrow.newPage();
+    trackPage(pageArrow, "arrow");
+    await pageArrow.goto(`${WEB}/analysis`);
+    await pageArrow.locator("#pgn-input").fill("1. f3 e5 2. g4 Qh4#");
+    await pageArrow.getByRole("button", { name: "Phân tích PGN", exact: true }).click();
+    await pageArrow.locator(".analysis-accuracy").waitFor({ state: "visible", timeout: 120000 });
+    await pageArrow.getByRole("tab", { name: "Nước đi", exact: true }).click();
+    await sleep(300);
+    await pageArrow.locator(".analysis-move-cell", { hasText: "g4" }).click();
+    await sleep(400);
+    const arrow = await pageArrow.evaluate(() => {
+      const board = document.querySelector(".board");
+      const line = document.querySelector('svg.board-arrow-layer line[marker-end*="best"]');
+      const marker = document.querySelector("#arrow-head-best");
+      if (!board || !line || !marker) return null;
+      return {
+        strokeWidth: Number(line.getAttribute("stroke-width")),
+        markerUnits: marker.getAttribute("markerUnits"),
+        markerWidth: Number(marker.getAttribute("markerWidth")),
+        markerHeight: Number(marker.getAttribute("markerHeight")),
+        opacity: line.getAttribute("stroke"),
+        pieces: document.querySelectorAll(".board img.piece-img").length,
+        b1: !!document.querySelector('[data-square="b1"] img.piece-img'),
+        c1: !!document.querySelector('[data-square="c1"] img.piece-img'),
+        b2: !!document.querySelector('[data-square="b2"] img.piece-img'),
+        c2: !!document.querySelector('[data-square="c2"] img.piece-img'),
+      };
+    });
+    await pageArrow.screenshot({ path: `${OUT}analysis-arrow-1440-dark.png` });
+    await ctxArrow.close();
+    check(
+      "mũi tên nước tốt nhất: thân 28% ô, đầu 44%x52%, marker userSpaceOnUse",
+      arrow !== null &&
+        arrow.markerUnits === "userSpaceOnUse" &&
+        arrow.strokeWidth >= 24 &&
+        arrow.strokeWidth <= 32 &&
+        arrow.markerHeight >= 36 &&
+        arrow.markerHeight <= 50 &&
+        arrow.markerWidth >= 44 &&
+        arrow.markerWidth <= 60 &&
+        (arrow.opacity ?? "").includes("0.75"),
+      JSON.stringify(arrow),
+    );
+    check(
+      "mũi tên Nc3 không che mất quân: đủ 32 quân, b1/c1/b2/c2 còn hiện",
+      arrow !== null && arrow.pieces === 32 && arrow.b1 && arrow.c1 && arrow.b2 && arrow.c2,
+      JSON.stringify(arrow),
+    );
+  } catch (err) {
+    log("hồi quy mũi tên lỗi ngoài dự kiến", false, err instanceof Error ? err.message : String(err));
   }
 } catch (err) {
   console.log(`ERROR ${err instanceof Error ? err.message : String(err)}`);

@@ -251,12 +251,30 @@ export function PlayPage(): React.JSX.Element {
       ) : null}
       <div className="play-layout">
         <section className="play-board-col" aria-label="Bàn cờ và đồng hồ">
+          <ClockPanel
+            label={colorName(oppColor)}
+            ms={clocks[oppColor]}
+            active={started && !result && turn === oppColor}
+            color={oppColor}
+            captured={{ pieces: oppCaptured, score: oppScore }}
+            capturedLabel={`Quân ${colorName(oppColor)} đã ăn`}
+            side="opp"
+          />
           <Chessboard
             game={game}
             orientation={orientation}
             interactive={started && !result}
             lastMove={lastMove}
             onMove={handleMove}
+          />
+          <ClockPanel
+            label={colorName(orientation)}
+            ms={clocks[orientation]}
+            active={started && !result && turn === orientation}
+            color={orientation}
+            captured={{ pieces: ownCaptured, score: ownScore }}
+            capturedLabel={`Quân ${colorName(orientation)} đã ăn`}
+            side="own"
           />
           <p className="turn-line">
             Lượt đi: {status.gameOver ? "Ván đã kết thúc" : colorName(turn)}
@@ -368,16 +386,6 @@ export function PlayPage(): React.JSX.Element {
           ) : null}
           {started && !showResult ? (
             <>
-              <ClockPanel
-                label={colorName(oppColor)}
-                ms={clocks[oppColor]}
-                active={!result && turn === oppColor}
-                color={oppColor}
-                captured={{ pieces: oppCaptured, score: oppScore }}
-                capturedLabel={`Quân ${colorName(oppColor)} đã ăn`}
-                side="opp"
-              />
-              <div className="panel-divider" />
               <div className="tabs" role="tablist" aria-label="Thông tin ván đấu">
                 <button type="button" className="tab-btn" role="tab" aria-selected="true">
                   Nước đi
@@ -447,15 +455,6 @@ export function PlayPage(): React.JSX.Element {
                   </button>
                 </div>
               ) : null}
-              <ClockPanel
-                label={colorName(orientation)}
-                ms={clocks[orientation]}
-                active={!result && turn === orientation}
-                color={orientation}
-                captured={{ pieces: ownCaptured, score: ownScore }}
-                capturedLabel={`Quân ${colorName(orientation)} đã ăn`}
-                side="own"
-              />
             </>
           ) : null}
         </aside>

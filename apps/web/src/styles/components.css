@@ -35,14 +35,17 @@
   cursor: not-allowed;
 }
 
+/* Nút chính: chess.com dùng gradient xanh lá dọc (đo từ nút "Tiếp theo"
+   trong frame-360: trên (127,189,80) = #7FBD50, dưới (98,167,74) =
+   #62A74A; chữ tối #1F1F1F trên cả hai đầu đạt 7.3:1 / 5.6:1). */
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: linear-gradient(180deg, #7fbd50, #62a74a);
+  border-color: #62a74a;
   color: var(--on-accent);
 }
 
 .btn-primary:hover {
-  background: var(--accent);
+  background: linear-gradient(180deg, #7fbd50, #62a74a);
 }
 
 .btn-secondary {

@@ -10,12 +10,61 @@ lịch sử ván đấu có xem lại từng nước. Phân tích Stockfish làm
 
 **Trạng thái: đã xong Giai đoạn 4 và DỪNG. Không làm Giai đoạn 5.**
 
-Thay đổi mới nhất (2026-12-05): **Giai đoạn 4 xong** — phân tích ván đấu
+Thay đổi mới nhất (2026-12-06): **Redesign toàn bộ giao diện kiểu
+chess.com (đã commit local, chưa deploy, đang chờ duyệt)** — bảng màu mới
+(nền tối `#2E2D29`, panel `#262421`, accent xanh lá `#7FA650`, ô cờ xám,
+highlight nước cuối xanh dương nhạt `#7993A0`, mũi tên nước tốt nhất
+vàng, premove cam), thanh kỳ thủ trên/dưới bàn cờ (tên + Elo + quân đã
+ăn + đồng hồ), danh sách nước có icon quân, màn Phân tích re-skin
+(bong bóng coach trắng + chip eval + nút "Giải thích"/"Tiếp theo" +
+mục "Kỹ năng" tính từ thế cờ thật), premove hiển thị rõ (mũi tên cam +
+hủy bằng bấm lại quân). Sửa 3 lỗi user báo: **giữ quân bị biến mất**
+(gốc: `.drag-piece` dùng `position: fixed` nhưng không có `left`/`top`
+nên bóng kéo rơi ngoài viewport — đã thêm `left: 0; top: 0`, đo lại
+bóng nằm đúng dưới con trỏ 0px cả chuột lẫn cảm ứng), quân di chuyển
+(animation 140ms, bóng ma biến mất sau ~330ms, 31 quân sau Nxe5),
+icon (0 emoji, 0 icon vỡ). Kiểm chứng độc lập: test 216/216,
+`verify-phase4.mjs` 35/35, audit tương tác 79/79, verify-v2 11/11,
+verify-phase2 10/10, verify-hardening 18/18, verify-cburnett 4/4,
+verify-redesign-v2 16/16, verify-phase3 12/12, design-lint-vi 0/0.
+Chi tiết ở `ARCHITECTURE.md` mục 0.9. Sửa mũi tên quá bự + tương phản
+(2026-12-06): mũi tên nước tốt nhất thu từ đầu 142% cạnh ô về 44%
+(`markerUnits="userSpaceOnUse"`, thân 28%, opacity 0.65, đo từ frame
+video), highlight nước cuối tách 2 màu theo ô (`#7891A0`/`#667F8E`),
+highlight xem lại xanh lá `#78975D`, chấm nước đi đen mờ 32%/14%,
+nút chính gradient `#7FBD50 → #62A74A`; audit tương tác lên **81/81**
+(+2 hồi quy mũi tên). Chi tiết ở `ARCHITECTURE.md` mục 0.10. Viết lại
+màn Phân tích 1:1 chess.com theo chỉ thị mới (2026-12-06): huy hiệu
+nhãn to lên 38% cạnh ô ở góc trên-phải và nằm trên lớp mũi tên (bằng
+chứng pixel: huy hiệu xanh lá nguyên chất trên đầu mũi tên vàng ở
+nước Nf6 ván Ruy Lopez), biểu đồ thành area chart 2 tông
+(tối `#484645`/trắng `#FDFDFD`) + tooltip "Nước N. SAN", danh sách
+nước 1 dòng/hàng, nút Giải thích tối + chip eval pill tối, thanh nav
+5 mục kiểu frame; tương phản WCAG mọi chữ nội dung ≥4.5:1 (bảng số đo
+đầy đủ ở mục 0.11); test 216/216, verify-phase4 35/35, audit 81/81,
+không cuộn trang ở 1440x900/1366x768. Lưu ý: lint chuẩn 0/0, còn 1
+lỗi E16 cố ý giữ lại (tên nhãn dài cắt bằng "…" trong ô nước — xem
+mục 0.11.7, cần user xác nhận như E16 ở `.invite-input`). Chi tiết
+ở `ARCHITECTURE.md` mục 0.11. Viết lại màn Phân tích vòng 3
+(2026-12-06): huy hiệu chuẩn chess.com (Thiên tài #26c2a3, Tuyệt vời
+#5c8bb0, Tốt nhất sao #81b64c, Xuất sắc #96bc4b, Tốt #96af8b, Lý thuyết
+sách #d5a47d, Thiếu chính xác #f7c631, Sai lầm #ffa459, Bỏ lỡ #ff7769,
+Sai lầm nghiêm trọng #fa412d — tương phản ký hiệu tối ≥4.5:1 ở cả 11
+nhãn), danh sách nước chỉ còn huy hiệu + icon quân + SAN (bỏ chữ tên
+nhãn; lỗi E16 cố ý cũ hết hẳn), mũi tên nước tốt nhất đổi sang xanh lá
+#81b64c opacity 0.75 và CHỈ vẽ khi nước sai hoặc Thử lại (không vẽ ở
+Qh4#), header gọn 40px chỉ trong màn Phân tích để bàn cờ lên **728px**
+ở 1440x900, biểu đồ nằm trong từng tab (Tổng quan: trên cùng; Nước đi:
+ngay dưới danh sách), nav 5 nút có ▶ Tự chạy (1 nước/1.2s, bấm ở cuối
+ván quay về đầu). Kiểm chứng: test 216/216, verify-phase4 **37/37**
+(+2 assert mũi tên mới), audit 81/81, các script cũ 11/11, 10/10,
+18/18, 4/4, 16/16, 12/12, design-lint-vi 0/0, không cuộn trang ở
+1440x900/1366x768. Chi tiết ở `ARCHITECTURE.md` mục 0.12. Trước đó (2026-12-05):
+**Giai đoạn 4 xong** — phân tích ván đấu
 bằng Stockfish 19 Lite WASM (chạy trong Web Worker, depth 16, MultiPV 2,
 chỉ sau khi ván kết thúc), thanh eval, mũi tên nước tốt nhất, nhãn từng
 nước, biểu đồ lợi thế bấm được, chế độ Thử lại, nhập/xuất PGN; lý thuyết
-khai cuộc từ bộ dữ liệu lichess (CC0, 3.756 vị trí). Kiểm chứng độc lập:
-test 213/213, `verify-phase4.mjs` 20/20, audit tương tác 75/75. Trong lúc
+khai cuộc từ bộ dữ liệu lichess (CC0, 3.756 vị trí). Trong lúc
 kiểm chứng Giai đoạn 4, audit tìm được **lỗi thật số 7**: đồng hồ server
 có thể ra số lẻ ms (RTT/2) làm PostgreSQL từ chối nước đi (`db-error`) —
 đã sửa (làm tròn về ms nguyên) + 2 test hồi quy. Trước đó: Giai đoạn 3 —
@@ -168,11 +217,11 @@ npm run lint
 npm run typecheck
 ```
 
-Test gồm: shared 86, server 71 (test tích hợp dùng socket.io-client thật
+Test gồm: shared 89, server 71 (test tích hợp dùng socket.io-client thật
 và PostgreSQL thật, database `co_vua_online_test`; test migration dùng
 database trống `co_vua_online_migtest`; test Giai đoạn 3 dùng database
 `co_vua_online_test` với tài khoản và ván ghép trận thật), web 56 — tổng
-213. Xem số test hiện tại trong kết quả `npm run test`.
+216. Xem số test hiện tại trong kết quả `npm run test`.
 
 Giao diện (thiết kế mới Bước 2, 2026-12-05): tối là mặc định, sáng/tối
 chuyển bằng nút ở header, lựa chọn lưu vào localStorage (`co-vua-theme`).

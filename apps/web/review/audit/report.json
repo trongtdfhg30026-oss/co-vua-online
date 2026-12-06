@@ -1,6 +1,6 @@
 {
-  "passed": 75,
-  "total": 75,
+  "passed": 87,
+  "total": 87,
   "results": [
     {
       "name": "trang chủ tải đủ 3 thể thức",
@@ -11,6 +11,16 @@
       "name": "nút bấm được, không bị che: trang chủ desktop",
       "ok": true,
       "detail": "13 nút đều bấm được"
+    },
+    {
+      "name": "icon không còn render bằng <img>: trang chủ desktop tối",
+      "ok": true,
+      "detail": "img.icon=0"
+    },
+    {
+      "name": "icon SVG inline tương phản >= 4.5:1 với nền nút: trang chủ desktop tối",
+      "ok": true,
+      "detail": "5 icon, thấp nhất RapidCờ chậm, 10–15 phút 6.26:1"
     },
     {
       "name": "không tràn ngang: trang chủ desktop",
@@ -58,6 +68,16 @@
       "detail": "true -> false"
     },
     {
+      "name": "icon không còn render bằng <img>: ván tại chỗ desktop tối",
+      "ok": true,
+      "detail": "img.icon=0"
+    },
+    {
+      "name": "icon SVG inline tương phản >= 4.5:1 với nền nút: ván tại chỗ desktop tối",
+      "ok": true,
+      "detail": "7 icon, thấp nhất Tắt âm thanh 10.8:1"
+    },
+    {
       "name": "hộp phong cấp hiện khi tốt tới hàng cuối",
       "ok": true,
       "detail": "dialog count=1"
@@ -100,22 +120,27 @@
     {
       "name": "kéo thả e2-e4: nước đi ăn, bóng quân theo con trỏ giữa đường",
       "ok": true,
-      "detail": "drag 221ms, ghost=[{\"x\":723,\"y\":1337}], sans=e4"
+      "detail": "drag 200ms, ghost=[{\"x\":535,\"y\":549}], sans=e4"
     },
     {
       "name": "độ trễ click-to-move tới khi nước hiện (ván tại chỗ)",
       "ok": true,
-      "detail": "54ms"
+      "detail": "71ms"
+    },
+    {
+      "name": "giữ quân 500ms sau khi kéo nhẹ: đủ 32 quân thấy được, bóng kéo dưới con trỏ",
+      "ok": true,
+      "detail": "tren ban=31 bong=1 khoang cach=0px"
     },
     {
       "name": "tạo phòng online: vào được phòng chờ",
       "ok": true,
-      "detail": "6c73c7da-014f-419c-9988-f7b65b566e09"
+      "detail": "4864a8ec-db2d-4647-8414-1625c3f2aec4"
     },
     {
       "name": "khách vào link mời: ván bắt đầu, tới lượt Trắng",
       "ok": true,
-      "detail": "6c73c7da-014f-419c-9988-f7b65b566e09"
+      "detail": "4864a8ec-db2d-4647-8414-1625c3f2aec4"
     },
     {
       "name": "nút bấm được, không bị che: ván online (Trắng) desktop",
@@ -130,7 +155,7 @@
     {
       "name": "độ trễ nước đi online (optimistic UI, <100ms)",
       "ok": true,
-      "detail": "37ms (nước hiện khi đang mất mạng, trước mọi xác nhận server)"
+      "detail": "96ms (nước hiện khi đang mất mạng, trước mọi xác nhận server)"
     },
     {
       "name": "đồng bộ nước đi: B thấy f3 của A",
@@ -160,7 +185,7 @@
     {
       "name": "đấu lại: vào ván mới (gameId đổi)",
       "ok": true,
-      "detail": "3779a960-eaa5-413c-994b-fbcd68a227a6"
+      "detail": "f3cad0ca-6a0c-417a-a03a-2285682ab590"
     },
     {
       "name": "đấu lại đổi màu: A thành Đen, B thành Trắng",
@@ -176,6 +201,16 @@
       "name": "premove tự chạy khi tới lượt: e5 xuất hiện sau e4",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "premove hiển thị rõ: mũi tên cam + 2 ô highlight cam + chữ chờ",
+      "ok": true,
+      "detail": "mui ten=1 o cam=2 \"Lượt đi: Trắng - Bạn là quân Đen - Premove đang chờ: g8-f6\""
+    },
+    {
+      "name": "bấm lại quân đã đặt premove thì hủy premove (mũi tên + chữ chờ mất)",
+      "ok": true,
+      "detail": "mui ten=0 \"Lượt đi: Trắng - Bạn là quân Đen\""
     },
     {
       "name": "bấm nền ngoài hộp xin hòa: KHÔNG được tự từ chối (hộp phải còn đó)",
@@ -210,7 +245,7 @@
     {
       "name": "sao chép link mời: hiện Đã sao chép, link đủ URL",
       "ok": true,
-      "detail": "http://127.0.0.1:4173/play/online/25b3d050-1d84-4053-be32-d901a084bb71"
+      "detail": "http://127.0.0.1:4173/play/online/0c81b84e-c32c-47aa-8c11-9c42bb7dafe2"
     },
     {
       "name": "nút bấm được, không bị che: phòng chờ desktop",
@@ -225,17 +260,17 @@
     {
       "name": "khách vào phòng Ngẫu nhiên: ván bắt đầu",
       "ok": true,
-      "detail": "9340a7b0-7095-45bf-a0ce-a2fcf038d3bd"
+      "detail": "b68e5715-bc4c-4a96-99fb-7c54d6f6565e"
     },
     {
       "name": "đăng ký 2 tài khoản qua UI",
       "ok": true,
-      "detail": "audit514770a / audit514770b"
+      "detail": "audit523520a / audit523520b"
     },
     {
       "name": "ghép trận: 2 tài khoản vào cùng 1 ván",
       "ok": true,
-      "detail": "58221613-8576-4b2e-a456-1f14503b734c"
+      "detail": "42c18865-72e6-4e05-be08-03362b27f49f"
     },
     {
       "name": "ván ghép trận kết thúc chiếu hết",
@@ -290,7 +325,17 @@
     {
       "name": "đăng nhập tài khoản đã đăng ký",
       "ok": true,
-      "detail": "audit514770a"
+      "detail": "audit523520a"
+    },
+    {
+      "name": "icon không còn render bằng <img>: trang chủ desktop sáng",
+      "ok": true,
+      "detail": "img.icon=0"
+    },
+    {
+      "name": "icon SVG inline tương phản >= 4.5:1 với nền nút: trang chủ desktop sáng",
+      "ok": true,
+      "detail": "5 icon, thấp nhất RapidCờ chậm, 10–15 phút 4.94:1"
     },
     {
       "name": "chụp ảnh giao diện sáng (trang chủ + tại chỗ)",
@@ -316,6 +361,11 @@
       "name": "mobile kéo thả touch e7-e5",
       "ok": true,
       "detail": "e4 e5"
+    },
+    {
+      "name": "mobile chạm-giữ 800ms sau khi kéo nhẹ: đủ 32 quân thấy được, bóng kéo dưới ngón tay",
+      "ok": true,
+      "detail": "tren ban=31 bong=1 khoang cach=0px"
     },
     {
       "name": "nút bấm được, không bị che: ván tại chỗ mobile",
@@ -370,27 +420,37 @@
     {
       "name": "phòng chờ mobile: ô link mời hiện trong khung hình",
       "ok": true,
-      "detail": "{\"x\":29,\"y\":633.09375,\"width\":332,\"height\":68}"
+      "detail": "{\"x\":29,\"y\":703.09375,\"width\":332,\"height\":68}"
     },
     {
       "name": "không tràn ngang: phòng chờ mobile",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "mũi tên nước tốt nhất: thân 28% ô, đầu 44%x52%, marker userSpaceOnUse",
+      "ok": true,
+      "detail": "{\"strokeWidth\":28,\"markerUnits\":\"userSpaceOnUse\",\"markerWidth\":52,\"markerHeight\":44,\"opacity\":\"rgba(129, 182, 76, 0.75)\",\"pieces\":32,\"b1\":true,\"c1\":true,\"b2\":true,\"c2\":true}"
+    },
+    {
+      "name": "mũi tên Nc3 không che mất quân: đủ 32 quân, b1/c1/b2/c2 còn hiện",
+      "ok": true,
+      "detail": "{\"strokeWidth\":28,\"markerUnits\":\"userSpaceOnUse\",\"markerWidth\":52,\"markerHeight\":44,\"opacity\":\"rgba(129, 182, 76, 0.75)\",\"pieces\":32,\"b1\":true,\"c1\":true,\"b2\":true,\"c2\":true}"
     }
   ],
   "consoleErrors": [
     "desktop: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "online-B: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-    "online-A requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=nhg2wnu5 net::ERR_INTERNET_DISCONNECTED",
+    "online-A requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=trdqm0ns net::ERR_INTERNET_DISCONNECTED",
     "online-A: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
     "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "online-B: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "online-B: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-    "online-B requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=nhkdtam4 net::ERR_INTERNET_DISCONNECTED",
+    "online-B requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=trj3jgpc net::ERR_INTERNET_DISCONNECTED",
     "online-B: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
-    "online-B requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=nhlvegcr net::ERR_INTERNET_DISCONNECTED",
+    "online-B requestfailed: http://127.0.0.1:3001/socket.io/?EIO=4&transport=polling&t=trk9m59v net::ERR_INTERNET_DISCONNECTED",
     "online-B: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
     "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "online-A: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
@@ -400,6 +460,7 @@
     "login: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "desktop: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
     "mobile: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
-    "mobile: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    "mobile: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "arrow: Failed to load resource: the server responded with a status of 401 (Unauthorized)"
   ]
 }

@@ -164,6 +164,14 @@ export function GameReviewPage(): React.JSX.Element {
         subheading={`${playerLabel(game.white)} — ${playerLabel(game.black)}`}
         autoStart
         onBack={() => setAnalyzing(false)}
+        whitePlayer={{
+          name: playerLabel(game.white),
+          rating: game.white?.ratingBefore ?? null,
+        }}
+        blackPlayer={{
+          name: playerLabel(game.black),
+          rating: game.black?.ratingBefore ?? null,
+        }}
       />
     );
   }
@@ -177,6 +185,7 @@ export function GameReviewPage(): React.JSX.Element {
           interactive={false}
           lastMove={lastMove}
           onMove={() => false}
+          lastMoveHighlight="green"
         />
         <div className="review-nav" role="group" aria-label="Duyệt nước đi">
           <button

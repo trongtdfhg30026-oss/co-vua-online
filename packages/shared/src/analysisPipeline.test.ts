@@ -199,13 +199,14 @@ describe("classifyGameMoves với điểm mock: Fool's mate", () => {
     expect(g4?.explanation).toContain("M1");
   });
 
-  it("Qh4# chiếu hết: loss 0, mateSlowerBy 0; nhãn Tuyệt vời vì nước thứ hai kém xa", () => {
-    // Theo thứ tự nhãn đã chốt (Giai đoạn 1): Tuyệt vời đứng trước Tốt
-    // nhất — Qh4# là nước tốt nhất và nước thứ hai (mock cp -10) kém
-    // hơn 0.10 win% nên nhãn là Tuyệt vời, không phải Tốt nhất.
+  it("Qh4# chiếu hết và là nước tốt nhất: nhãn Tốt nhất, không gán Lý thuyết hay Tuyệt vời", () => {
+    // Nước chiếu hết mà là nước tốt nhất thì luôn nhận nhãn Tốt nhất
+    // (quy tắc mới trong determinePrimaryLabel), đặt trước cả Lý thuyết
+    // lẫn Tuyệt vời: Qh4# đủ điều kiện Tuyệt vời (nước thứ hai mock cp
+    // -10 kém hơn 0.10 win%) nhưng vẫn là Tốt nhất.
     const result = classifyGameMoves(input);
     const mate = result.moves[3];
-    expect(mate?.label).toBe("great");
+    expect(mate?.label).toBe("best");
     expect(mate?.loss).toBe(0);
     // Đã chiếu hết (mateIn 0) trong khi nước tốt nhất là mate trong 1:
     // mateSlowerBy = 0 - 1 = -1 (nhanh hơn, không chậm hơn).
@@ -221,7 +222,9 @@ describe("classifyGameMoves với điểm mock: Fool's mate", () => {
     expect(result.whiteAccuracy).toBeLessThan(40);
     expect(result.blackAccuracy).toBeGreaterThan(80);
     expect(result.counts["blunder"]).toBe(1);
-    expect(result.counts["great"]).toBe(1);
+    // e5 (đúng nước tốt nhất mock) và Qh4# (chiếu hết, nước tốt nhất)
+    // đều là Tốt nhất.
+    expect(result.counts["best"]).toBe(2);
     expect(result.turningPoints[0]?.san).toBe("g4");
   });
 

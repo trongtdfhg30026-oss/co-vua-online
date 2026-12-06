@@ -3,11 +3,11 @@
   width: 100%;
   /* Bàn cờ cao gần hết màn hình nhưng không làm trang cuộn dọc: trừ
      toàn bộ phần ngoài bàn — header 56 + padding app-main 48 + padding
-     play-layout 48 + khoảng cách tới dòng lượt đi 16 + dòng lượt đi ~25
-     + dự phòng 8 = 201px. */
-  max-width: 720px;
-  max-width: min(720px, calc(100vh - 201px));
-  max-width: min(720px, calc(100dvh - 201px));
+     play-layout 32 + 2 thanh kỳ thủ 44*2 + 3 khe 8 + dòng lượt đi ~22
+     = 270px. Màn phân tích ghi đè riêng trong analysis.css. */
+  max-width: 700px;
+  max-width: min(700px, calc(100vh - 270px));
+  max-width: min(700px, calc(100dvh - 270px));
   margin: 0 auto;
   touch-action: none;
   user-select: none;
@@ -43,7 +43,10 @@
   background: var(--square-dark);
 }
 
-/* Ô nước cuối tô màu trộn hổ phách lên màu ô (như mẫu đã duyệt). */
+/* Ô nước cuối: chess.com phủ lớp xanh dương bán trong suốt lên ô nên
+   ô sáng và ô tối ra hai màu khác nhau (đo từ frame-20/frame-250:
+   ô sáng (120,145,160), ô tối (102,127,142)) — không dùng một màu
+   đặc #7993A0 cho cả hai ô như ghi sai ở 0.9. */
 .square-light.square-last-move {
   background: var(--last-light);
 }
@@ -52,20 +55,34 @@
   background: var(--last-dark);
 }
 
+/* Màn Xem lại / Phân tích: chess.com dùng highlight xanh lá đặc cho
+   cả hai ô (đo từ frame-360: e5 và f4 đều (120,151,93) = #78975D). */
+.board-highlight-green .square-light.square-last-move,
+.board-highlight-green .square-dark.square-last-move {
+  background: #78975d;
+}
+
+/* Ô đang chọn: đo từ frame-250, ô d8 đang chọn có màu giống hệt ô
+   nước cuối g7 trên cùng màu ô — chess.com không phân biệt hai loại
+   highlight này. */
+.square-light.square-selected {
+  background: var(--selected-light);
+}
+
+.square-dark.square-selected {
+  background: var(--selected-dark);
+}
+
 .square-check {
   box-shadow: inset 0 0 0 4px var(--danger);
 }
 
-.square-selected {
-  box-shadow: inset 0 0 0 4px var(--accent);
-}
-
 .square-arrow-highlight {
-  box-shadow: inset 0 0 0 4px rgba(224, 163, 46, 0.85);
+  box-shadow: inset 0 0 0 4px rgba(61, 158, 99, 0.85);
 }
 
 .square-premove {
-  box-shadow: inset 0 0 0 3px rgba(224, 163, 46, 0.5);
+  box-shadow: inset 0 0 0 3px rgba(232, 89, 12, 0.55);
 }
 
 .square .piece-img {
@@ -79,23 +96,41 @@
   z-index: 2;
 }
 
+/* Chấm gợi ý nước đi (đo từ frame-250, bàn cờ 97px/ô): chấm đen mờ
+   trên CẢ hai màu ô, đường kính 31px = 32% cạnh ô, lõi chấm
+   (124,122,120) trên ô sáng và (94,94,91) trên ô tối = đen 14%.
+   Vòng bắt quân cùng họ màu đen mờ (không đo trực tiếp được từ
+   video — không có khung hình nào hiện vòng bắt — nên lấy theo
+   cùng scheme chấm: đen 0.3). */
 .move-dot {
   position: absolute;
-  width: 26%;
-  height: 26%;
+  width: 32%;
+  height: 32%;
   border-radius: 50%;
-  background: rgba(224, 163, 46, 0.65);
   pointer-events: none;
+}
+
+.square-light .move-dot,
+.square-dark .move-dot {
+  background: rgba(0, 0, 0, 0.15);
 }
 
 .move-dot-capture {
   width: 92%;
   height: 92%;
   border-radius: 50%;
-  border: 4px solid rgba(224, 163, 46, 0.75);
   background: transparent;
 }
 
+.square-light .move-dot-capture,
+.square-dark .move-dot-capture {
+  border: 4px solid rgba(0, 0, 0, 0.3);
+}
+
+/* Tọa độ trong ô: xanh xám đo từ frame-250 (ô sáng (101,111,132),
+   ô tối lõi ~(44,69,93) đến viền (88,113,137) → lấy giữa #425B73).
+   Tương phản độ sáng chỉ ~1.5:1 nhưng nhìn rõ nhờ lệch kênh màu
+   (R lệch ~42) — đúng như video gốc, ngoại lệ trang trí 11px. */
 .coord {
   position: absolute;
   font-size: 11px;
@@ -115,11 +150,11 @@
 }
 
 .square-light .coord {
-  color: var(--square-dark);
+  color: var(--coord-light);
 }
 
 .square-dark .coord {
-  color: var(--square-light);
+  color: var(--coord-dark);
 }
 
 .board-arrow-layer {
@@ -133,6 +168,13 @@
 
 .drag-piece {
   position: fixed;
+  /* left/top: 0 bắt buộc: position: fixed không có left/top thì phần tử
+     giữ vị trí tĩnh trong luồng (ngay dưới bàn cờ, bên trong .board-wrap)
+     rồi mới cộng translate3d(clientX, clientY) — bóng kéo rơi xuống
+     ~792px dưới con trỏ, ngoài viewport, nên quân "biến mất" khi kéo
+     (gốc: board.css, sửa 2026-12-06). */
+  left: 0;
+  top: 0;
   width: 64px;
   height: 64px;
   pointer-events: none;

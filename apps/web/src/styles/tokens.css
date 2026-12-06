@@ -1,30 +1,57 @@
-/* Hệ thống thiết kế mới (Bước 2): tối là mặc định, hổ phách là màu nhấn
-   duy nhất, đỏ chỉ cho nguy cấp. Tương phản chữ đã đo trong
-   design-redesign/DELIVERY.md: chữ đỏ #F0666B (tối) / #C92A2A (sáng),
-   chữ hổ phách bản sáng #8A6100; token gốc #E5484D chỉ dùng cho viền. */
+/* Hệ thống thiết kế chess.com-like (redesign 2026-12-06, thay Bước 2):
+   nền trang xám rất tối, panel tối hơn nền một chút, ô cờ XÁM (đo trực
+   tiếp từ frame video tham chiếu: ô sáng #908F8B, ô tối #6E6D69, nền
+   trang #2D2C28, panel #262521, highlight nước cuối ô sáng #7891A0 /
+   ô tối #667F8E (đo lại 2026-12-06: lớp phủ bán trong suốt, không phải
+   một màu đặc #7993A0 như ghi ở 0.9), nút chính
+   XANH LÁ #7FA650 (chữ trên nút là chữ TỐI #1F1F1F — chữ trắng trên
+   #7FA650 chỉ đạt 2.81:1 nên không dùng). Tương phản chữ/nền đã đo:
+   xem ARCHITECTURE.md mục 0.9 và 0.10 (mọi cặp chữ/nền chính >= 4.5:1, ngoại
+   trừ tọa độ trong ô cờ 11px trang trí ~1.5:1 (độ sáng) như đúng video gốc,
+   nhìn rõ nhờ lệch kênh màu).
+   Logo giữ nguyên ô vuông hổ phách (token --brand), không đổi theo
+   accent. Bàn cờ giữ nguyên 2 theme (ô xám không đổi theo theme). */
 :root,
 [data-theme="dark"] {
-  --bg: #15171a;
-  --surface: #1d2024;
-  --surface-2: #26292e;
-  --text: #e8e9eb;
-  --muted: #9ba1a9;
-  --border: #3a3f45;
-  --accent: #e0a32e;
-  --accent-text: #e0a32e;
-  --accent-soft: rgba(224, 163, 46, 0.14);
-  --accent-soft-solid: #2a2415;
+  --bg: #2e2d29;
+  --surface: #262421;
+  --surface-2: #35322e;
+  --text: #edecea;
+  --muted: #a8a29b;
+  --border: #3d3a35;
+  --accent: #7fa650;
+  --accent-text: #93c168;
+  --accent-soft: rgba(127, 166, 80, 0.18);
+  --accent-soft-solid: #2c3325;
+  --gold: #e0a32e;
   --danger: #e5484d;
   --danger-text: #f0666b;
   --danger-soft: #2b1d1e;
-  --on-accent: #15171a;
-  --focus: #e0a32e;
-  --sq-light: #d9dee3;
-  --sq-dark: #6c8196;
-  --last-light: #dcc392;
-  --last-dark: #a09067;
-  --coord-light: #54687a;
-  --coord-dark: #d9dee3;
+  --on-accent: #1f1f1f;
+  --focus: #93c168;
+  --brand: #e0a32e;
+  --sq-light: #908f8b;
+  --sq-dark: #6e6d69;
+  /* Highlight nước cuối KHÔNG phải một màu đặc cho cả hai ô như ghi
+     ở 0.9: chess.com phủ một lớp xanh dương bán trong suốt lên ô nên
+     ô sáng ra (120,145,160) = #7891A0 còn ô tối ra (102,127,142) =
+     #667F8E (đo từ frame-20/frame-250; ô đang chọn đo giống hệt ô
+     nước cuối trên cùng màu ô). Tọa độ trong ô xanh xám #656F84 /
+     #425B73 (đo từ frame-250; tương phản độ sáng chỉ ~1.5:1 nhưng
+     nhìn rõ nhờ lệch kênh màu — ngoại lệ trang trí như video gốc). */
+  --last-light: #7891a0;
+  --last-dark: #667f8e;
+  --selected-light: #7891a0;
+  --selected-dark: #667f8e;
+  --coord-light: #656f84;
+  --coord-dark: #425b73;
+  /* Hàng nước đang xem trong danh sách nước: chess.com dùng xám trung
+     tính hơi sáng hơn panel, không phải xanh lá (đo frame-360:
+     (47,46,45) trên nền panel (37,35,34)). */
+  --row-current: #2f2e2d;
+  --premove: #e8590c;
+  --arrow-user: #3d9e63;
+  --arrow-best: #81b64c;
   color-scheme: dark;
 
   /* Alias giữ tên biến cũ để các chỗ còn tham chiếu không vỡ. */
@@ -64,27 +91,40 @@
 }
 
 [data-theme="light"] {
-  --bg: #f4f5f6;
+  --bg: #edebe8;
   --surface: #ffffff;
-  --surface-2: #eceef0;
-  --text: #17191c;
-  --muted: #5b6068;
-  --border: #d5d8dc;
-  --accent: #e0a32e;
-  --accent-text: #8a6100;
-  --accent-soft: rgba(224, 163, 46, 0.16);
-  --accent-soft-solid: #fbf3df;
+  --surface-2: #f0eeeb;
+  --text: #1f1f1f;
+  --muted: #5b5853;
+  --border: #d8d5d0;
+  --accent: #7fa650;
+  --accent-text: #4f6e31;
+  --accent-soft: rgba(127, 166, 80, 0.2);
+  --accent-soft-solid: #e7efe0;
+  --gold: #e0a32e;
   --danger: #e5484d;
   --danger-text: #c92a2a;
   --danger-soft: #fbe9e9;
-  --on-accent: #15171a;
-  --focus: #8a6100;
-  --sq-light: #d9dee3;
-  --sq-dark: #6c8196;
-  --last-light: #dcc392;
-  --last-dark: #a09067;
-  --coord-light: #54687a;
-  --coord-dark: #e8eef2;
+  --on-accent: #1f1f1f;
+  --focus: #4f6e31;
+  --brand: #e0a32e;
+  --sq-light: #908f8b;
+  --sq-dark: #6e6d69;
+  /* Highlight nước cuối / ô chọn / tọa độ: cùng giá trị đo từ video
+     như theme tối (ô cờ xám không đổi theo theme). */
+  --last-light: #7891a0;
+  --last-dark: #667f8e;
+  --selected-light: #7891a0;
+  --selected-dark: #667f8e;
+  --coord-light: #656f84;
+  --coord-dark: #425b73;
+  /* Hàng nước đang xem ở theme sáng: xám nhạt hơn nền trắng; giá trị
+     này suy ra từ cùng nguyên tắc (sáng hơn panel một chút), chưa đo
+     trực tiếp vì video tham chiếu chỉ có theme tối. */
+  --row-current: #eceae7;
+  --premove: #e8590c;
+  --arrow-user: #3d9e63;
+  --arrow-best: #81b64c;
   color-scheme: light;
 
   --paper: var(--bg);

@@ -1,0 +1,19 @@
+{
+  "layout": {
+    "headerH": 40,
+    "boardW": 728,
+    "boardH": 728,
+    "boardX": 160,
+    "boardY": 106,
+    "panelW": 400,
+    "rowH": 844,
+    "scrollH": 900,
+    "innerH": 900
+  },
+  "arrowG4": {
+    "stroke": "rgba(129, 182, 76, 0.75)",
+    "strokeWidth": 28,
+    "markerFill": "rgba(129, 182, 76, 0.75)"
+  },
+  "arrowQh4": null
+}

@@ -1,58 +1,73 @@
 // Icon Lucide dùng chung: một bộ duy nhất, file .svg gốc trong
-// src/assets/icons/ (ISC, xem apps/web/ASSETS.md). Dùng <img> vì SVG
-// Lucide dùng stroke="currentColor" nên vẫn theo màu chữ của nút chứa nó.
-import chevronLeftUrl from "../../assets/icons/chevron-left.svg";
-import chevronRightUrl from "../../assets/icons/chevron-right.svg";
-import copyUrl from "../../assets/icons/copy.svg";
-import eyeUrl from "../../assets/icons/eye.svg";
-import flagUrl from "../../assets/icons/flag.svg";
-import handshakeUrl from "../../assets/icons/handshake.svg";
-import historyUrl from "../../assets/icons/history.svg";
-import hourglassUrl from "../../assets/icons/hourglass.svg";
-import logInUrl from "../../assets/icons/log-in.svg";
-import logOutUrl from "../../assets/icons/log-out.svg";
-import messageSquareUrl from "../../assets/icons/message-square.svg";
-import moonUrl from "../../assets/icons/moon.svg";
-import refreshCcwUrl from "../../assets/icons/refresh-ccw.svg";
-import repeatUrl from "../../assets/icons/repeat.svg";
-import searchUrl from "../../assets/icons/search.svg";
-import sunUrl from "../../assets/icons/sun.svg";
-import timerUrl from "../../assets/icons/timer.svg";
-import trophyUrl from "../../assets/icons/trophy.svg";
-import userUrl from "../../assets/icons/user.svg";
-import usersUrl from "../../assets/icons/users.svg";
-import volume2Url from "../../assets/icons/volume-2.svg";
-import volumeXUrl from "../../assets/icons/volume-x.svg";
-import wifiOffUrl from "../../assets/icons/wifi-off.svg";
-import xUrl from "../../assets/icons/x.svg";
-import zapUrl from "../../assets/icons/zap.svg";
+// src/assets/icons/ (ISC, xem apps/web/ASSETS.md). Render SVG INLINE
+// (import ?raw) để stroke="currentColor" kế thừa đúng CSS color của
+// phần tử chứa icon ở cả 2 theme. KHÔNG dùng <img>: SVG trong <img> là
+// document riêng, currentColor không kế thừa mà về đen mặc định —
+// icon biến mất trên mọi nền tối (xem ARCHITECTURE.md mục lỗi icon).
+import arrowRightRaw from "../../assets/icons/arrow-right.svg?raw";
+import chevronLeftRaw from "../../assets/icons/chevron-left.svg?raw";
+import chevronRightRaw from "../../assets/icons/chevron-right.svg?raw";
+import chevronsLeftRaw from "../../assets/icons/chevrons-left.svg?raw";
+import chevronsRightRaw from "../../assets/icons/chevrons-right.svg?raw";
+import copyRaw from "../../assets/icons/copy.svg?raw";
+import eyeRaw from "../../assets/icons/eye.svg?raw";
+import flagRaw from "../../assets/icons/flag.svg?raw";
+import handshakeRaw from "../../assets/icons/handshake.svg?raw";
+import historyRaw from "../../assets/icons/history.svg?raw";
+import hourglassRaw from "../../assets/icons/hourglass.svg?raw";
+import lightbulbRaw from "../../assets/icons/lightbulb.svg?raw";
+import logInRaw from "../../assets/icons/log-in.svg?raw";
+import logOutRaw from "../../assets/icons/log-out.svg?raw";
+import messageSquareRaw from "../../assets/icons/message-square.svg?raw";
+import moonRaw from "../../assets/icons/moon.svg?raw";
+import pauseRaw from "../../assets/icons/pause.svg?raw";
+import playRaw from "../../assets/icons/play.svg?raw";
+import refreshCcwRaw from "../../assets/icons/refresh-ccw.svg?raw";
+import repeatRaw from "../../assets/icons/repeat.svg?raw";
+import searchRaw from "../../assets/icons/search.svg?raw";
+import sunRaw from "../../assets/icons/sun.svg?raw";
+import timerRaw from "../../assets/icons/timer.svg?raw";
+import trophyRaw from "../../assets/icons/trophy.svg?raw";
+import userRaw from "../../assets/icons/user.svg?raw";
+import usersRaw from "../../assets/icons/users.svg?raw";
+import volume2Raw from "../../assets/icons/volume-2.svg?raw";
+import volumeXRaw from "../../assets/icons/volume-x.svg?raw";
+import wifiOffRaw from "../../assets/icons/wifi-off.svg?raw";
+import xRaw from "../../assets/icons/x.svg?raw";
+import zapRaw from "../../assets/icons/zap.svg?raw";
 
 const ICONS = {
-  "chevron-left": chevronLeftUrl,
-  "chevron-right": chevronRightUrl,
-  copy: copyUrl,
-  eye: eyeUrl,
-  flag: flagUrl,
-  handshake: handshakeUrl,
-  history: historyUrl,
-  hourglass: hourglassUrl,
-  "log-in": logInUrl,
-  "log-out": logOutUrl,
-  "message-square": messageSquareUrl,
-  moon: moonUrl,
-  "refresh-ccw": refreshCcwUrl,
-  repeat: repeatUrl,
-  search: searchUrl,
-  sun: sunUrl,
-  timer: timerUrl,
-  trophy: trophyUrl,
-  user: userUrl,
-  users: usersUrl,
-  "volume-2": volume2Url,
-  "volume-x": volumeXUrl,
-  "wifi-off": wifiOffUrl,
-  x: xUrl,
-  zap: zapUrl,
+  "arrow-right": arrowRightRaw,
+  "chevron-left": chevronLeftRaw,
+  "chevron-right": chevronRightRaw,
+  "chevrons-left": chevronsLeftRaw,
+  "chevrons-right": chevronsRightRaw,
+  copy: copyRaw,
+  eye: eyeRaw,
+  flag: flagRaw,
+  handshake: handshakeRaw,
+  history: historyRaw,
+  hourglass: hourglassRaw,
+  lightbulb: lightbulbRaw,
+  "log-in": logInRaw,
+  "log-out": logOutRaw,
+  "message-square": messageSquareRaw,
+  moon: moonRaw,
+  pause: pauseRaw,
+  play: playRaw,
+  "refresh-ccw": refreshCcwRaw,
+  repeat: repeatRaw,
+  search: searchRaw,
+  sun: sunRaw,
+  timer: timerRaw,
+  trophy: trophyRaw,
+  user: userRaw,
+  users: usersRaw,
+  "volume-2": volume2Raw,
+  "volume-x": volumeXRaw,
+  "wifi-off": wifiOffRaw,
+  x: xRaw,
+  zap: zapRaw,
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -65,12 +80,10 @@ export function Icon({
   className?: string;
 }): React.JSX.Element {
   return (
-    <img
-      src={ICONS[name]}
-      alt=""
+    <span
       aria-hidden="true"
       className={className ?? "icon"}
-      draggable={false}
+      dangerouslySetInnerHTML={{ __html: ICONS[name] }} // SVG Lucide nội bộ, tin cậy.
     />
   );
 }
