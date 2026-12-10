@@ -949,11 +949,10 @@
   .result-actions {
     padding: 10px 12px;
     gap: 8px;
-    /* Ba nút kết quả xếp 2 cột ở 390px: hàng 1 là Đấu lại/Ván mới +
-       Xem bàn cờ (đều ngắn, 1 dòng), hàng 2 là Phân tích ván đấu tràn
-       cả hàng để nhãn dài không xuống dòng làm phình chiều cao.
-       Tổng chiều cao bằng đúng 2 nút xếp dọc như trước khi thêm nút
-       Phân tích, để màn kết thúc ở 390px vẫn vừa khung hình không cuộn. */
+    /* Bốn nút kết quả xếp 2 cột ở 390px: hàng 1 là Ván mới + Xem bàn
+       cờ, hàng 2 là Phân tích ván đấu + Lưu biên bản. Giữ đúng 2 hàng
+       như khi chỉ có 3 nút để màn kết thúc ở 390px vẫn vừa khung hình
+       không cuộn. */
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
@@ -964,7 +963,7 @@
   }
 
   .result-actions .btn:nth-child(2) {
-    grid-column: 1 / -1;
+    grid-column: 1;
     grid-row: 2;
   }
 
@@ -973,11 +972,21 @@
     grid-row: 1;
   }
 
+  .result-actions .btn:nth-child(4) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
   .result-actions .btn {
     /* line-height 42px + viền 2px = cao 44px (min-height 44px một
-       mình không đủ vì .btn có line-height 46px). */
+       mình không đủ vì .btn có line-height 46px). Cỡ chữ 14px +
+       padding ngang hẹp để nhãn dài "Phân tích ván đấu" vừa một dòng
+       trong nửa hàng, không xuống dòng làm phình chiều cao. */
     min-height: 44px;
     line-height: 42px;
+    font-size: 14px;
+    padding: 0 6px;
+    white-space: nowrap;
   }
 
   .panel > .side-stack {

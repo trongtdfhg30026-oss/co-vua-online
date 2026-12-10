@@ -220,8 +220,9 @@ npm run typecheck
 Test gồm: shared 89, server 71 (test tích hợp dùng socket.io-client thật
 và PostgreSQL thật, database `co_vua_online_test`; test migration dùng
 database trống `co_vua_online_migtest`; test Giai đoạn 3 dùng database
-`co_vua_online_test` với tài khoản và ván ghép trận thật), web 56 — tổng
-216. Xem số test hiện tại trong kết quả `npm run test`.
+`co_vua_online_test` với tài khoản và ván ghép trận thật), web 63 (gồm 7
+test biên bản ván đấu tại chỗ) — tổng 223. Xem số test hiện tại trong kết
+quả `npm run test`.
 
 Giao diện (thiết kế mới Bước 2, 2026-12-05): tối là mặc định, sáng/tối
 chuyển bằng nút ở header, lựa chọn lưu vào localStorage (`co-vua-theme`).
@@ -293,6 +294,27 @@ bằng nút Trước/Sau → kiểm 390px. Ảnh chụp lưu ở
 `login-1440-dark.png`, `queue-1440-dark.png`, `profile-1440-dark.png`,
 `history-1440-dark.png`, `review-1440-dark.png` và các bản 390px, cùng
 `profile-1440-light.png`, `history-1440-light.png`.
+
+Biên bản ván đấu tại chỗ (tự khởi động server + web preview):
+
+```sh
+npm run build
+node scripts/verify-records.mjs           # ở thư mục gốc
+```
+
+`verify-records.mjs` dùng 1 trình duyệt Chromium thật, 1 context xuyên
+suốt (localStorage): nhập tên An/Bình + giải FCL vòng 1 bàn 3 → đánh
+Fool's mate tại chỗ → lưu biên bản kèm ghi chú → kiểm danh sách hiện
+đúng tên/kết quả 0-1/điểm 0–1 → mở lại tua nước đi → sửa ghi chú → phân
+tích bằng Stockfish thật → tải lại trang vẫn thấy tóm tắt đã lưu → xuất
+PGN rồi nhập lại ở /analysis và phân tích chạy xong → xóa biên bản →
+danh sách về trạng thái rỗng; kiểm 1440x900 và 390px, light + dark, không
+tràn ngang. Ảnh chụp lưu ở `apps/web/review/records/`:
+`records-list-1440-dark.png`, `records-list-1440-light.png`,
+`records-list-390-dark.png`, `records-list-390-light.png`,
+`record-detail-1440-dark.png`, `record-detail-summary-1440-dark.png`,
+`record-detail-1440-light.png`, `record-detail-summary-1440-light.png`,
+`record-detail-390-dark.png`, `record-detail-390-light.png`.
 
 ## Cấu trúc
 

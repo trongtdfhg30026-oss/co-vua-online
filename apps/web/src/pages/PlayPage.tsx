@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ChessGame,
   TIME_CONTROLS,
@@ -16,6 +16,12 @@ import { EmptyState, ErrorState, LoadingState, OfflineBanner } from "../componen
 import { LocalClock } from "../lib/clock";
 import type { ClockState } from "../lib/clock";
 import { capturedPieces } from "../lib/format";
+import {
+  createRecord,
+  displayPlayerName,
+  saveRecord,
+  type RecordResult,
+} from "../lib/records";
 import { loadSoundEnabled, saveSoundEnabled, soundEngine } from "../lib/sounds";
 
 interface LocalResult {
@@ -27,22 +33,47 @@ function colorName(color: Color): string {
   return color === "w" ? "Trắng" : "Đen";
 }
 
-function resultFromStatus(status: GameStatus): LocalResult | null {
+/**
+ * Kết quả tường minh theo ván (checkmate/hòa) kèm tiêu đề dùng tên kỳ
+ * thủ đã nhập. Trả null khi ván chưa kết thúc.
+ */
+function resultFromStatus(
+  status: GameStatus,
+  whiteName: string,
+  blackName: string,
+): { result: LocalResult; score: RecordResult } | null {
+  const w = displayPlayerName(whiteName, "w");
+  const b = displayPlayerName(blackName, "b");
   if (status.reason === "checkmate") {
-    const winner = status.result === "1-0" ? "Trắng" : "Đen";
-    return { title: `${winner} thắng`, detail: "Chiếu hết." };
+    const whiteWon = status.result === "1-0";
+    return {
+      result: { title: `${whiteWon ? w : b} thắng`, detail: "Chiếu hết." },
+      score: whiteWon ? "1-0" : "0-1",
+    };
   }
   if (status.reason === "stalemate") {
-    return { title: "Hòa", detail: "Hết nước đi, vua không bị chiếu." };
+    return {
+      result: { title: "Hòa", detail: "Hết nước đi, vua không bị chiếu." },
+      score: "1/2-1/2",
+    };
   }
   if (status.reason === "threefold") {
-    return { title: "Hòa", detail: "Cùng một thế cờ xuất hiện lần thứ 3." };
+    return {
+      result: { title: "Hòa", detail: "Cùng một thế cờ xuất hiện lần thứ 3." },
+      score: "1/2-1/2",
+    };
   }
   if (status.reason === "fifty-move") {
-    return { title: "Hòa", detail: "Luật 50 nước, không ăn quân và không đi tốt." };
+    return {
+      result: { title: "Hòa", detail: "Luật 50 nước, không ăn quân và không đi tốt." },
+      score: "1/2-1/2",
+    };
   }
   if (status.reason === "insufficient-material") {
-    return { title: "Hòa", detail: "Không đủ quân để chiếu hết." };
+    return {
+      result: { title: "Hòa", detail: "Không đủ quân để chiếu hết." },
+      score: "1/2-1/2",
+    };
   }
   return null;
 }
@@ -58,7 +89,19 @@ export function PlayPage(): React.JSX.Element {
   const clockRef = useRef<LocalClock | null>(null);
   const clockHistoryRef = useRef<ClockState[]>([{ w: 600000, b: 600000 }]);
   const [result, setResult] = useState<LocalResult | null>(null);
+  const [resultScore, setResultScore] = useState<RecordResult | null>(null);
   const [resultHidden, setResultHidden] = useState(false);
+  const [whiteName, setWhiteName] = useState("");
+  const [blackName, setBlackName] = useState("");
+  const [tournament, setTournament] = useState("");
+  const [round, setRound] = useState("");
+  const [board, setBoard] = useState("");
+  const [notes, setNotes] = useState("");
+  const [notesOpen, setNotesOpen] = useState(
+    () => typeof window === "undefined" || window.innerWidth > 640,
+  );
+  const [savedRecordId, setSavedRecordId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [resignOpen, setResignOpen] = useState(false);
   const [abortOpen, setAbortOpen] = useState(false);
   const [drawOfferFrom, setDrawOfferFrom] = useState<Color | null>(null);
@@ -71,6 +114,24 @@ export function PlayPage(): React.JSX.Element {
   const turn = game.turn();
   const captured = capturedPieces(game);
   const moves = game.historyVerbose();
+  const whiteDisplay = displayPlayerName(whiteName, "w");
+  const blackDisplay = displayPlayerName(blackName, "b");
+  const playerDisplay = (color: Color): string =>
+    color === "w" ? whiteDisplay : blackDisplay;
+
+  /** Ghi kết quả: tiêu đề + điểm tường minh, dùng chung mọi đường kết thúc. */
+  function setEnded(next: LocalResult, score: RecordResult): void {
+    setResult(next);
+    setResultScore(score);
+    setSavedRecordId(null);
+    setSaveError(null);
+  }
+
+  function resetSaveState(): void {
+    setSavedRecordId(null);
+    setSaveError(null);
+    setNotes("");
+  }
 
   useEffect(() => {
     soundEngine.enabled = soundOn;
@@ -110,17 +171,26 @@ export function PlayPage(): React.JSX.Element {
         const timeout = decideTimeoutResult(gameRef.current.fen(), currentTurn);
         soundEngine.play("timeout");
         if (timeout.outcome === "draw") {
-          setResult({ title: "Hòa", detail: "Hết giờ, nhưng đối thủ không còn cách nào chiếu hết." });
+          setEnded(
+            { title: "Hòa", detail: "Hết giờ, nhưng đối thủ không còn cách nào chiếu hết." },
+            "1/2-1/2",
+          );
         } else {
-          const winner = timeout.winner === "w" ? "Trắng" : "Đen";
-          setResult({
-            title: `${winner} thắng`,
-            detail: `${colorName(currentTurn)} hết giờ.`,
-          });
+          const winner = timeout.winner === "w" ? "w" : "b";
+          setEnded(
+            {
+              title: `${playerDisplay(winner)} thắng`,
+              detail: `${playerDisplay(currentTurn)} hết giờ.`,
+            },
+            winner === "w" ? "1-0" : "0-1",
+          );
         }
       }
     }, 100);
     return () => window.clearInterval(timer);
+    // Tên kỳ thủ chỉ nhập ở màn setup, không đổi trong ván nên không
+    // cần đưa playerDisplay vào deps (tránh reset interval mỗi render).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started, result, version]);
 
   function setClocksBoth(next: ClockState): void {
@@ -138,8 +208,10 @@ export function PlayPage(): React.JSX.Element {
     clockHistoryRef.current = [fresh];
     setClocksBoth(fresh);
     setResult(null);
+    setResultScore(null);
     setResultHidden(false);
     setDrawOfferFrom(null);
+    resetSaveState();
     setStarted(true);
     setVersion((v) => v + 1);
     soundEngine.play("start");
@@ -154,8 +226,10 @@ export function PlayPage(): React.JSX.Element {
     clockHistoryRef.current = [fresh];
     setClocksBoth(fresh);
     setResult(null);
+    setResultScore(null);
     setResultHidden(false);
     setDrawOfferFrom(null);
+    resetSaveState();
     setStarted(false);
     setVersion((v) => v + 1);
   }
@@ -179,9 +253,9 @@ export function PlayPage(): React.JSX.Element {
     else if (newStatus.inCheck) soundEngine.play("check");
     else if (moved.captured) soundEngine.play("capture");
     else soundEngine.play("move");
-    const ended = resultFromStatus(newStatus);
+    const ended = resultFromStatus(newStatus, whiteName, blackName);
     if (ended) {
-      setResult(ended);
+      setEnded(ended.result, ended.score);
     }
     setVersion((v) => v + 1);
     return true;
@@ -199,6 +273,8 @@ export function PlayPage(): React.JSX.Element {
       : restored;
     setClocksBoth(next);
     setResult(null);
+    setResultScore(null);
+    resetSaveState();
     setVersion((v) => v + 1);
     soundEngine.play("move");
   }
@@ -206,18 +282,43 @@ export function PlayPage(): React.JSX.Element {
   function handleResign(): void {
     const loser = gameRef.current.turn();
     const winner: Color = loser === "w" ? "b" : "w";
-    setResult({
-      title: `${colorName(winner)} thắng`,
-      detail: `${colorName(loser)} đầu hàng.`,
-    });
+    setEnded(
+      {
+        title: `${playerDisplay(winner)} thắng`,
+        detail: `${playerDisplay(loser)} đầu hàng.`,
+      },
+      winner === "w" ? "1-0" : "0-1",
+    );
     setResignOpen(false);
     soundEngine.play("end");
   }
 
   function handleAcceptDraw(): void {
-    setResult({ title: "Hòa", detail: "Hai bên đồng ý hòa." });
+    setEnded({ title: "Hòa", detail: "Hai bên đồng ý hòa." }, "1/2-1/2");
     setDrawOfferFrom(null);
     soundEngine.play("end");
+  }
+
+  function handleSaveRecord(): void {
+    if (!resultScore || savedRecordId) return;
+    const record = createRecord({
+      whiteName,
+      blackName,
+      result: resultScore,
+      timeControlId,
+      sans: game.history(),
+      tournament,
+      round,
+      board,
+      notes,
+    });
+    const res = saveRecord(record);
+    if (res.ok) {
+      setSavedRecordId(res.value.id);
+      setSaveError(null);
+    } else {
+      setSaveError(res.error);
+    }
   }
 
   const lastMoveVerbose = moves[moves.length - 1];
@@ -252,7 +353,7 @@ export function PlayPage(): React.JSX.Element {
       <div className="play-layout">
         <section className="play-board-col" aria-label="Bàn cờ và đồng hồ">
           <ClockPanel
-            label={colorName(oppColor)}
+            label={playerDisplay(oppColor)}
             ms={clocks[oppColor]}
             active={started && !result && turn === oppColor}
             color={oppColor}
@@ -268,7 +369,7 @@ export function PlayPage(): React.JSX.Element {
             onMove={handleMove}
           />
           <ClockPanel
-            label={colorName(orientation)}
+            label={playerDisplay(orientation)}
             ms={clocks[orientation]}
             active={started && !result && turn === orientation}
             color={orientation}
@@ -306,6 +407,85 @@ export function PlayPage(): React.JSX.Element {
                     </button>
                   ))}
                 </div>
+                <div className="setup-names">
+                  <div>
+                    <label className="field-label" htmlFor="white-name">
+                      Tên kỳ thủ Trắng
+                    </label>
+                    <input
+                      id="white-name"
+                      type="text"
+                      className="text-input"
+                      value={whiteName}
+                      maxLength={40}
+                      placeholder="Trắng"
+                      autoComplete="off"
+                      onChange={(event) => setWhiteName(event.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="black-name">
+                      Tên kỳ thủ Đen
+                    </label>
+                    <input
+                      id="black-name"
+                      type="text"
+                      className="text-input"
+                      value={blackName}
+                      maxLength={40}
+                      placeholder="Đen"
+                      autoComplete="off"
+                      onChange={(event) => setBlackName(event.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="setup-meta">
+                  <div className="setup-meta-wide">
+                    <label className="field-label" htmlFor="tournament-name">
+                      Tên giải
+                    </label>
+                    <input
+                      id="tournament-name"
+                      type="text"
+                      className="text-input"
+                      value={tournament}
+                      maxLength={60}
+                      placeholder="Tùy chọn"
+                      autoComplete="off"
+                      onChange={(event) => setTournament(event.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="round-name">
+                      Vòng
+                    </label>
+                    <input
+                      id="round-name"
+                      type="text"
+                      className="text-input"
+                      value={round}
+                      maxLength={20}
+                      placeholder="Tùy chọn"
+                      autoComplete="off"
+                      onChange={(event) => setRound(event.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="board-no">
+                      Bàn số
+                    </label>
+                    <input
+                      id="board-no"
+                      type="text"
+                      className="text-input"
+                      value={board}
+                      maxLength={10}
+                      placeholder="Tùy chọn"
+                      autoComplete="off"
+                      onChange={(event) => setBoard(event.target.value)}
+                    />
+                  </div>
+                </div>
                 <div style={{ marginTop: 16 }}>
                   <button type="button" className="btn btn-primary btn-block" onClick={startGame}>
                     Bắt đầu ván
@@ -332,15 +512,52 @@ export function PlayPage(): React.JSX.Element {
                 {result.detail}
               </div>
               <div className="result-score">
-                Kết quả:{" "}
-                {result.title.includes("Trắng thắng")
-                  ? "1-0"
-                  : result.title.includes("Đen thắng")
-                    ? "0-1"
-                    : "1/2-1/2"}
+                Kết quả: {resultScore ?? "—"} · {whiteDisplay} {resultScore === "1-0" ? "1" : resultScore === "0-1" ? "0" : "½"} – {resultScore === "1-0" ? "0" : resultScore === "0-1" ? "1" : "½"} {blackDisplay}
+                {!notesOpen ? (
+                  <button
+                    type="button"
+                    className="record-notes-toggle"
+                    onClick={() => setNotesOpen(true)}
+                  >
+                    Thêm ghi chú
+                  </button>
+                ) : null}
               </div>
               <div className="result-moves">
                 <MoveList moves={moves} />
+              </div>
+              <div
+                className={`result-save${notesOpen || savedRecordId || saveError ? "" : " is-collapsed"}`}
+              >
+                {notesOpen ? (
+                  <>
+                    <label className="field-label" htmlFor="record-notes">
+                      Ghi chú
+                    </label>
+                    <textarea
+                      id="record-notes"
+                      className="record-notes"
+                      rows={3}
+                      value={notes}
+                      maxLength={500}
+                      placeholder="Ghi chú về ván đấu (không bắt buộc)"
+                      disabled={savedRecordId !== null}
+                      onChange={(event) => setNotes(event.target.value)}
+                    />
+                  </>
+                ) : null}
+                {savedRecordId ? (
+                  <p className="record-saved" role="status">
+                    <Icon name="save" />
+                    Đã lưu biên bản.{" "}
+                    <Link to={`/records/${savedRecordId}`}>Xem biên bản</Link>
+                  </p>
+                ) : null}
+                {saveError ? (
+                  <p className="record-error" role="alert">
+                    Không lưu được biên bản: {saveError}
+                  </p>
+                ) : null}
               </div>
               <div className="result-actions">
                 <button type="button" className="btn btn-primary" onClick={startGame}>
@@ -369,6 +586,15 @@ export function PlayPage(): React.JSX.Element {
                   onClick={() => setResultHidden(true)}
                 >
                   Xem bàn cờ
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={savedRecordId !== null || resultScore === null}
+                  onClick={handleSaveRecord}
+                >
+                  <Icon name="save" />
+                  {savedRecordId ? "Đã lưu biên bản" : "Lưu biên bản"}
                 </button>
               </div>
             </div>
@@ -509,7 +735,7 @@ export function PlayPage(): React.JSX.Element {
       {resignOpen ? (
         <ConfirmDialog
           title="Đầu hàng"
-          message={`${colorName(turn)} đang đến lượt. Bạn có chắc muốn đầu hàng không?`}
+          message={`${playerDisplay(turn)} đang đến lượt. Bạn có chắc muốn đầu hàng không?`}
           confirmLabel="Đầu hàng"
           cancelLabel="Hủy"
           danger
@@ -534,7 +760,7 @@ export function PlayPage(): React.JSX.Element {
       {drawOfferFrom ? (
         <Dialog title="Xin hòa" onClose={() => setDrawOfferFrom(null)}>
           <p>
-            {colorName(drawOfferFrom)} xin hòa. {colorName(drawOfferFrom === "w" ? "b" : "w")} có
+            {playerDisplay(drawOfferFrom)} xin hòa. {playerDisplay(drawOfferFrom === "w" ? "b" : "w")} có
             đồng ý không?
           </p>
           <div className="dialog-actions">

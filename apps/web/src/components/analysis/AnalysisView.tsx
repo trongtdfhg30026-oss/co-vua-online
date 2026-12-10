@@ -303,6 +303,8 @@ interface AnalysisViewProps {
   onBack?: () => void;
   whitePlayer?: AnalysisPlayer | undefined;
   blackPlayer?: AnalysisPlayer | undefined;
+  /** Gọi khi một lượt phân tích hoàn tất thành công (để trang gọi lưu tóm tắt). */
+  onAnalysisDone?: (analysis: GameAnalysis) => void;
 }
 
 export function AnalysisView({
@@ -314,6 +316,7 @@ export function AnalysisView({
   onBack,
   whitePlayer,
   blackPlayer,
+  onAnalysisDone,
 }: AnalysisViewProps): React.JSX.Element {
   const navigate = useNavigate();
   const total = sans.length;
@@ -518,6 +521,7 @@ export function AnalysisView({
       setStatus("done");
       setPly(total);
       setTab("overview");
+      onAnalysisDone?.(res);
     } catch (error) {
       if (error instanceof AnalysisCancelledError) {
         setStatus("idle");

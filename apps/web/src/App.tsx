@@ -11,6 +11,8 @@ import { LoginPage } from "./pages/LoginPage";
 import { OnlineGamePage } from "./pages/OnlineGamePage";
 import { PlayPage } from "./pages/PlayPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { RecordDetailPage } from "./pages/RecordDetailPage";
+import { RecordsListPage } from "./pages/RecordsListPage";
 import { RegisterPage } from "./pages/RegisterPage";
 
 type Theme = "light" | "dark";
@@ -113,6 +115,8 @@ function AppShell(): React.JSX.Element {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/play" element={<PlayPage />} />
+          <Route path="/records" element={<RecordsListPage />} />
+          <Route path="/records/:id" element={<RecordDetailPage />} />
           <Route path="/play/online/:gameId" element={<OnlineGamePage />} />
           <Route path="/analysis" element={<AnalysisPage />} />
           <Route path="/login" element={<LoginPage />} />

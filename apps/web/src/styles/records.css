@@ -1,0 +1,354 @@
+/* Biên bản ván đấu tại chỗ (CLB FCL): danh sách + chi tiết + ô nhập
+   tên ở màn setup chơi tại chỗ. Màu xám/xanh lá kiểu chess.com, dùng
+   token theme (dark/light), Be Vietnam Pro, icon Lucide inline. */
+
+.setup-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+  margin-top: 16px;
+}
+
+.setup-names .field-label {
+  margin-bottom: 6px;
+}
+
+.setup-names .text-input {
+  margin-bottom: 0;
+}
+
+.setup-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+  margin-top: 16px;
+}
+
+.setup-meta .field-label {
+  margin-bottom: 6px;
+}
+
+.setup-meta .text-input {
+  margin-bottom: 0;
+}
+
+.setup-meta .setup-meta-wide {
+  grid-column: 1 / -1;
+}
+
+.record-notes {
+  width: 100%;
+  min-height: 72px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.record-notes::placeholder {
+  color: var(--muted);
+}
+
+.record-notes:disabled {
+  opacity: 0.7;
+}
+
+.result-save {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.result-save .field-label {
+  margin-bottom: 0;
+}
+
+.record-saved {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  color: var(--accent-text);
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.record-saved a {
+  color: var(--accent-text);
+}
+
+.record-error {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: 14px;
+}
+
+/* ---------- Danh sách biên bản ---------- */
+
+.records-wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.records-head {
+  margin-bottom: 20px;
+}
+
+.records-title {
+  font-size: 22px;
+  font-weight: var(--font-weight-bold);
+  margin: 0 0 4px;
+}
+
+.records-sub {
+  color: var(--muted);
+  font-size: 15px;
+  margin: 0;
+}
+
+.records-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.record-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.record-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.record-row-main:hover .record-row-name {
+  text-decoration: underline;
+}
+
+.record-row-players {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.record-row-vs {
+  color: var(--muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.record-row-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.record-row-result {
+  color: var(--text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.record-row-points {
+  font-family: var(--font-mono);
+}
+
+.record-row-tournament {
+  color: var(--accent-text);
+}
+
+.record-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- Trang chi tiết biên bản ---------- */
+
+/* Khối nước đi không được co khi panel dài hơn khung (mặc định
+   .review-moves có min-height: 0 nên bị flex co về ~13px và danh sách
+   nước tràn lên ô ghi chú khi thêm các khối ghi chú/phân tích). */
+.record-side .review-moves {
+  flex: none;
+}
+
+.record-notes-box {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.record-notes-box .field-label {
+  margin-bottom: 6px;
+}
+
+.record-notes-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.record-saved-inline {
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.record-analysis {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.record-section-title {
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+  margin: 0 0 12px;
+}
+
+.record-analysis-empty {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.record-accuracy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.record-accuracy-cell {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.record-accuracy-name {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.record-accuracy-value {
+  font-size: 20px;
+  font-weight: var(--font-weight-bold);
+}
+
+.record-counts {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.record-counts th,
+.record-counts td {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-weight: var(--font-weight-regular);
+}
+
+.record-counts td {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.record-counts tr:last-child th,
+.record-counts tr:last-child td {
+  border-bottom: none;
+}
+
+.record-summary-meta {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.record-analysis-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.record-notes-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 8px;
+  color: var(--accent-text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .records-wrap {
+    padding: 16px 12px 72px;
+  }
+
+  .setup-names {
+    grid-template-columns: 1fr;
+  }
+
+  .setup-meta {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .record-row-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Màn hẹp: ô ghi chú thu gọn sau nút "Thêm ghi chú" (trong dòng kết
+     quả) để màn kết thúc ở 390px vẫn vừa khung hình không cuộn; bấm
+     toggle thì ô ghi chú hiện lại, người dùng vẫn gõ được trước khi lưu. */
+  .result-save.is-collapsed {
+    display: none;
+  }
+}

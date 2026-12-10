@@ -243,6 +243,10 @@ export function HomePage(): React.JSX.Element {
           <Link className="btn btn-secondary" to="/play">
             Chơi tại chỗ
           </Link>
+          <Link className="btn btn-secondary" to="/records">
+            <Icon name="history" />
+            Biên bản đã lưu
+          </Link>
         </div>
         {createError ? (
           <p className="home-error" role="alert">
