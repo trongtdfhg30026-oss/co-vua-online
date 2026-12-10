@@ -1,5 +1,6 @@
 import { ChessGame } from "@co-vua/shared";
 import type { GameAnalysis, PrimaryLabel } from "@co-vua/shared";
+import { SERVER_URL } from "./online";
 
 /**
  * Biên bản ván đấu tại chỗ (CLB cờ vua FCL): lưu trong localStorage,
@@ -329,4 +330,270 @@ export function downloadRecordPgn(record: GameRecord): void {
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+}
+
+/* ---------- Biên bản chung (lưu trên server) ---------- */
+
+/** Biên bản chung trên server — khớp đúng hợp đồng API /api/records. */
+export interface SharedRecord {
+  id: string;
+  whiteName: string;
+  blackName: string;
+  event: string;
+  round: string;
+  board: string;
+  result: RecordResult;
+  moves: string[];
+  timeControlId: string;
+  gameDate: string | null;
+  notes: string;
+  analysisSummary: unknown;
+  createdAt: string;
+}
+
+export interface CreateSharedRecordInput {
+  whiteName: string;
+  blackName: string;
+  event: string;
+  round: string;
+  board: string;
+  result: RecordResult;
+  moves: string[];
+  timeControlId: string;
+  gameDate: string | null;
+  notes: string;
+}
+
+export type SharedResult<T> =
+  | { ok: true; status: number; data: T; error: null }
+  | { ok: false; status: number; data: null; error: string };
+
+function parseErrorCode(data: unknown): string {
+  if (data !== null && typeof data === "object" && "error" in data) {
+    const code: unknown = data.error;
+    if (typeof code === "string" && code.length > 0) return code;
+  }
+  return "unknown";
+}
+
+async function sharedFetch<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<SharedResult<T>> {
+  let res: Response;
+  try {
+    res = await fetch(`${SERVER_URL}${path}`, {
+      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+      ...init,
+    });
+  } catch {
+    return { ok: false, status: 0, data: null, error: "network" };
+  }
+  let data: unknown = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  if (!res.ok) {
+    return { ok: false, status: res.status, data: null, error: parseErrorCode(data) };
+  }
+  return { ok: true, status: res.status, data: data as T, error: null };
+}
+
+function isSharedRecord(value: unknown): value is SharedRecord {
+  if (typeof value !== "object" || value === null) return false;
+  const r = value as Record<string, unknown>;
+  return (
+    typeof r.id === "string" &&
+    typeof r.whiteName === "string" &&
+    typeof r.blackName === "string" &&
+    typeof r.event === "string" &&
+    typeof r.round === "string" &&
+    typeof r.board === "string" &&
+    isRecordResult(r.result) &&
+    Array.isArray(r.moves) &&
+    (r.moves as unknown[]).every((m) => typeof m === "string") &&
+    typeof r.timeControlId === "string" &&
+    (typeof r.gameDate === "string" || r.gameDate === null) &&
+    typeof r.notes === "string" &&
+    typeof r.createdAt === "string"
+  );
+}
+
+export function listSharedRecords(): Promise<
+  SharedResult<{ records: SharedRecord[]; total: number }>
+> {
+  return sharedFetch<{ records: SharedRecord[]; total: number }>("/api/records").then(
+    (res) => {
+      if (!res.ok) return res;
+      const raw = (res.data as { records?: unknown; total?: unknown }).records;
+      const records = Array.isArray(raw) ? raw.filter(isSharedRecord) : [];
+      const total =
+        typeof (res.data as { total?: unknown }).total === "number"
+          ? (res.data as { total: number }).total
+          : records.length;
+      return { ok: true, status: res.status, data: { records, total }, error: null };
+    },
+  );
+}
+
+export function getSharedRecord(id: string): Promise<SharedResult<{ record: SharedRecord }>> {
+  return sharedFetch<{ record: SharedRecord }>(
+    `/api/records/${encodeURIComponent(id)}`,
+  ).then((res) => {
+    if (!res.ok) return res;
+    const record = (res.data as { record?: unknown }).record;
+    if (!isSharedRecord(record)) {
+      return { ok: false, status: res.status, data: null, error: "unknown" } as const;
+    }
+    return { ok: true, status: res.status, data: { record }, error: null };
+  });
+}
+
+export function createSharedRecord(
+  input: CreateSharedRecordInput,
+): Promise<SharedResult<{ record: SharedRecord; deleteToken: string }>> {
+  return sharedFetch<{ record: SharedRecord; deleteToken: string }>("/api/records", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }).then((res) => {
+    if (res.ok && typeof res.data.deleteToken === "string") {
+      storeRecordToken(res.data.record.id, res.data.deleteToken);
+    }
+    return res;
+  });
+}
+
+export function deleteSharedRecord(id: string, token: string): Promise<SharedResult<unknown>> {
+  return sharedFetch<unknown>(`/api/records/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { "X-Record-Token": token },
+  });
+}
+
+export function updateSharedNotes(
+  id: string,
+  notes: string,
+  token: string,
+): Promise<SharedResult<{ record: SharedRecord }>> {
+  return sharedFetch<{ record: SharedRecord }>(
+    `/api/records/${encodeURIComponent(id)}/notes`,
+    {
+      method: "PUT",
+      headers: { "X-Record-Token": token },
+      body: JSON.stringify({ notes }),
+    },
+  );
+}
+
+export function updateSharedSummary(
+  id: string,
+  summary: AnalysisSummary,
+): Promise<SharedResult<{ record: SharedRecord }>> {
+  return sharedFetch<{ record: SharedRecord }>(
+    `/api/records/${encodeURIComponent(id)}/summary`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ summary }),
+    },
+  );
+}
+
+/* ---------- Token xóa biên bản chung (chỉ trình duyệt đã lưu mới có) ---------- */
+
+export const RECORD_TOKENS_STORAGE_KEY = "covua-record-tokens-v1";
+
+function readTokens(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(RECORD_TOKENS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return {};
+    const out: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof value === "string") out[key] = value;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function storeRecordToken(id: string, token: string): void {
+  try {
+    const tokens = readTokens();
+    tokens[id] = token;
+    localStorage.setItem(RECORD_TOKENS_STORAGE_KEY, JSON.stringify(tokens));
+  } catch {
+    // Bỏ qua khi trình duyệt chặn localStorage.
+  }
+}
+
+export function getRecordToken(id: string): string | null {
+  return readTokens()[id] ?? null;
+}
+
+export function removeRecordToken(id: string): void {
+  try {
+    const tokens = readTokens();
+    delete tokens[id];
+    localStorage.setItem(RECORD_TOKENS_STORAGE_KEY, JSON.stringify(tokens));
+  } catch {
+    // Bỏ qua khi trình duyệt chặn localStorage.
+  }
+}
+
+/**
+ * Tóm tắt phân tích của server chỉ được nhận khi đúng dạng tối thiểu:
+ * object có whiteAccuracy/blackAccuracy là số và counts là object.
+ * Thiếu các trường còn lại thì bù mặc định để trang chi tiết vẫn hiện được.
+ */
+function toAnalysisSummary(value: unknown, fallbackAt: string): AnalysisSummary | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const s = value as Record<string, unknown>;
+  if (typeof s.whiteAccuracy !== "number" || typeof s.blackAccuracy !== "number") {
+    return undefined;
+  }
+  if (typeof s.counts !== "object" || s.counts === null) return undefined;
+  return {
+    whiteAccuracy: s.whiteAccuracy,
+    blackAccuracy: s.blackAccuracy,
+    counts: s.counts as Record<PrimaryLabel, number>,
+    engineVersion:
+      typeof s.engineVersion === "string" && s.engineVersion.length > 0
+        ? s.engineVersion
+        : "Stockfish",
+    depth: typeof s.depth === "number" ? s.depth : 16,
+    analysisConfigVersion:
+      typeof s.analysisConfigVersion === "number" ? s.analysisConfigVersion : 0,
+    analyzedAt:
+      typeof s.analyzedAt === "string" && s.analyzedAt.length > 0
+        ? s.analyzedAt
+        : fallbackAt,
+  };
+}
+
+/**
+ * Đổi biên bản chung thành GameRecord local để dùng chung xem lại,
+ * phân tích và xuất PGN (downloadRecordPgn). moves → sans, event →
+ * tournament.
+ */
+export function sharedToGameRecord(shared: SharedRecord): GameRecord {
+  const record = createRecord({
+    whiteName: shared.whiteName,
+    blackName: shared.blackName,
+    result: shared.result,
+    timeControlId: shared.timeControlId,
+    sans: [...shared.moves],
+    tournament: shared.event,
+    round: shared.round,
+    board: shared.board,
+    notes: shared.notes,
+    createdAt: shared.createdAt,
+    id: shared.id,
+  });
+  const summary = toAnalysisSummary(shared.analysisSummary, shared.createdAt);
+  if (summary) record.analysisSummary = summary;
+  return record;
 }

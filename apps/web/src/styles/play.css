@@ -919,11 +919,11 @@
   }
 
   .panel > .result-banner {
-    margin-top: 6px;
+    margin-top: 0;
   }
 
   .result-head {
-    padding-top: 8px;
+    padding-top: 4px;
   }
 
   .result-title {
@@ -931,11 +931,11 @@
   }
 
   .result-reason {
-    padding-top: 4px;
+    padding-top: 2px;
   }
 
   .result-score {
-    padding-top: 2px;
+    padding-top: 0;
   }
 
   /* Nước đi tóm tắt ẩn hẳn ở 390px: danh sách nước đầy đủ vẫn xem
@@ -947,14 +947,16 @@
   }
 
   .result-actions {
-    padding: 10px 12px;
-    gap: 8px;
-    /* Bốn nút kết quả xếp 2 cột ở 390px: hàng 1 là Ván mới + Xem bàn
-       cờ, hàng 2 là Phân tích ván đấu + Lưu biên bản. Giữ đúng 2 hàng
-       như khi chỉ có 3 nút để màn kết thúc ở 390px vẫn vừa khung hình
-       không cuộn. */
+    padding: 6px 12px;
+    gap: 6px;
+    /* Năm nút kết quả xếp 2 cột ở 390px: hàng 1 là Ván mới + Xem bàn
+       cờ, hàng 2 là Phân tích ván đấu + Lưu chung, hàng 3 là Lưu trên
+       máy này trải 2 cột. Lưới 3 hàng thêm ~52px so với trước nên thu
+       gọn khoảng cách trong banner (margin/padding/gap) để màn kết
+       thúc ở 390px vẫn vừa khung hình không cuộn. */
     display: grid;
     grid-template-columns: 1fr 1fr;
+    margin-top: 0;
   }
 
   .result-actions .btn:nth-child(1) {
@@ -975,6 +977,11 @@
   .result-actions .btn:nth-child(4) {
     grid-column: 2;
     grid-row: 2;
+  }
+
+  .result-actions .btn:nth-child(5) {
+    grid-column: 1 / -1;
+    grid-row: 3;
   }
 
   .result-actions .btn {

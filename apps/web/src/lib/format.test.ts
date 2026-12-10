@@ -4,6 +4,7 @@ import {
   capturedPieces,
   formatClock,
   formatRatingDelta,
+  localDateString,
   outcomeFor,
   reasonVi,
 } from "./format";
@@ -118,5 +119,13 @@ describe("reasonVi", () => {
     expect(reasonVi("draw-agreement")).toBe("Hòa theo thỏa thuận");
     expect(reasonVi("stalemate")).toBe("Hết nước đi");
     expect(reasonVi(null)).toBe("");
+  });
+});
+
+describe("localDateString", () => {
+  it("trả ngày theo giờ địa phương, không phải ngày UTC", () => {
+    // 00:30 giờ địa phương ngày 10/12: theo UTC có thể vẫn là 09/12.
+    expect(localDateString(new Date(2026, 11, 10, 0, 30))).toBe("2026-12-10");
+    expect(localDateString(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
   });
 });

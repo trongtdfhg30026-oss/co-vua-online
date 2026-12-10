@@ -316,6 +316,28 @@ tràn ngang. Ảnh chụp lưu ở `apps/web/review/records/`:
 `record-detail-1440-light.png`, `record-detail-summary-1440-light.png`,
 `record-detail-390-dark.png`, `record-detail-390-light.png`.
 
+Biên bản chung — lưu trên server, mọi máy cùng xem (tự khởi động server +
+web preview):
+
+```sh
+npm run build
+node scripts/verify-records-shared.mjs    # ở thư mục gốc
+```
+
+`verify-records-shared.mjs` dùng 2 trình duyệt Chromium thật, 2 context
+riêng (2 máy khác nhau): máy A đánh Fool's mate tại chỗ → bấm Lưu chung →
+tab Chung hiện biên bản, tab Máy này trống → máy B thấy cùng biên bản, mở
+chi tiết tua nước đi, không sửa được ghi chú, không thấy nút xóa → máy B
+phân tích bằng Stockfish thật, tải lại trang vẫn thấy tóm tắt đã lưu từ
+server → xóa bằng token sai bị 403, tạo với nước đi bất hợp lệ bị 400 →
+máy A sửa ghi chú còn sau tải lại → máy A xóa bằng đúng token, biên bản
+biến mất ở cả 2 máy; kiểm 1440x900 và 390px, không tràn ngang. Không cần
+đăng nhập: ai lưu biên bản thì trình duyệt đó giữ token xóa (localStorage
+`covua-record-tokens-v1`); mất token thì không sửa/xóa được nữa. Ảnh chụp
+lưu ở `apps/web/review/records-shared/`: `shared-list-1440-dark.png`,
+`shared-detail-1440-dark.png`, `shared-list-390-dark.png`,
+`shared-detail-390-dark.png`.
+
 ## Cấu trúc
 
 ```text

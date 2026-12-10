@@ -15,13 +15,15 @@ import { Icon } from "../components/ui/Icon";
 import { EmptyState, ErrorState, LoadingState, OfflineBanner } from "../components/ui/Status";
 import { LocalClock } from "../lib/clock";
 import type { ClockState } from "../lib/clock";
-import { capturedPieces } from "../lib/format";
+import { capturedPieces, localDateString } from "../lib/format";
 import {
   createRecord,
+  createSharedRecord,
   displayPlayerName,
   saveRecord,
   type RecordResult,
 } from "../lib/records";
+import { errorToVi } from "../lib/api";
 import { loadSoundEnabled, saveSoundEnabled, soundEngine } from "../lib/sounds";
 
 interface LocalResult {
@@ -101,6 +103,8 @@ export function PlayPage(): React.JSX.Element {
     () => typeof window === "undefined" || window.innerWidth > 640,
   );
   const [savedRecordId, setSavedRecordId] = useState<string | null>(null);
+  const [savedKind, setSavedKind] = useState<"local" | "shared" | null>(null);
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [resignOpen, setResignOpen] = useState(false);
   const [abortOpen, setAbortOpen] = useState(false);
@@ -124,11 +128,15 @@ export function PlayPage(): React.JSX.Element {
     setResult(next);
     setResultScore(score);
     setSavedRecordId(null);
+    setSavedKind(null);
+    setSaving(false);
     setSaveError(null);
   }
 
   function resetSaveState(): void {
     setSavedRecordId(null);
+    setSavedKind(null);
+    setSaving(false);
     setSaveError(null);
     setNotes("");
   }
@@ -299,8 +307,8 @@ export function PlayPage(): React.JSX.Element {
     soundEngine.play("end");
   }
 
-  function handleSaveRecord(): void {
-    if (!resultScore || savedRecordId) return;
+  function handleSaveLocalRecord(): void {
+    if (!resultScore || savedRecordId || saving) return;
     const record = createRecord({
       whiteName,
       blackName,
@@ -315,9 +323,36 @@ export function PlayPage(): React.JSX.Element {
     const res = saveRecord(record);
     if (res.ok) {
       setSavedRecordId(res.value.id);
+      setSavedKind("local");
       setSaveError(null);
     } else {
       setSaveError(res.error);
+    }
+  }
+
+  async function handleSaveSharedRecord(): Promise<void> {
+    if (!resultScore || savedRecordId || saving) return;
+    setSaving(true);
+    setSaveError(null);
+    const res = await createSharedRecord({
+      whiteName,
+      blackName,
+      event: tournament,
+      round,
+      board,
+      result: resultScore,
+      moves: game.history(),
+      timeControlId,
+      gameDate: localDateString(new Date()),
+      notes,
+    });
+    setSaving(false);
+    if (res.ok) {
+      setSavedRecordId(res.data.record.id);
+      setSavedKind("shared");
+      setSaveError(null);
+    } else {
+      setSaveError(errorToVi(res.error));
     }
   }
 
@@ -549,7 +584,9 @@ export function PlayPage(): React.JSX.Element {
                 {savedRecordId ? (
                   <p className="record-saved" role="status">
                     <Icon name="save" />
-                    Đã lưu biên bản.{" "}
+                    {savedKind === "shared"
+                      ? "Đã lưu biên bản chung."
+                      : "Đã lưu biên bản trên máy này."}{" "}
                     <Link to={`/records/${savedRecordId}`}>Xem biên bản</Link>
                   </p>
                 ) : null}
@@ -590,11 +627,20 @@ export function PlayPage(): React.JSX.Element {
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  disabled={savedRecordId !== null || resultScore === null}
-                  onClick={handleSaveRecord}
+                  disabled={savedRecordId !== null || saving || resultScore === null}
+                  onClick={() => void handleSaveSharedRecord()}
                 >
                   <Icon name="save" />
-                  {savedRecordId ? "Đã lưu biên bản" : "Lưu biên bản"}
+                  {saving ? "Đang lưu…" : "Lưu chung"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={savedRecordId !== null || saving || resultScore === null}
+                  onClick={handleSaveLocalRecord}
+                >
+                  <Icon name="save" />
+                  {savedKind === "local" ? "Đã lưu trên máy này" : "Lưu trên máy này"}
                 </button>
               </div>
             </div>

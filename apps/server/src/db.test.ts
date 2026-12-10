@@ -31,6 +31,7 @@ describe("migration runner", () => {
     expect(files[0]).toBe("001_init.sql");
     expect(files).toContain("002_disconnect.sql");
     expect(files).toContain("003_accounts.sql");
+    expect(files).toContain("004_records.sql");
     expect(files).toEqual([...files].sort());
   });
 
@@ -41,6 +42,7 @@ describe("migration runner", () => {
       expect(firstRun).toContain("001_init");
       expect(firstRun).toContain("002_disconnect");
       expect(firstRun).toContain("003_accounts");
+      expect(firstRun).toContain("004_records");
       const tables = await pool.query(
         `SELECT table_name FROM information_schema.tables
          WHERE table_schema = 'public' ORDER BY table_name`,
@@ -54,6 +56,7 @@ describe("migration runner", () => {
       expect(names).toContain("User");
       expect(names).toContain("Rating");
       expect(names).toContain("Session");
+      expect(names).toContain("records");
       expect(names).toContain("schema_migrations");
       const columns = await pool.query(
         `SELECT column_name FROM information_schema.columns
@@ -65,14 +68,14 @@ describe("migration runner", () => {
       );
       expect(
         (applied.rows as { version: string }[]).map((r) => r.version),
-      ).toEqual(["001_init", "002_disconnect", "003_accounts"]);
+      ).toEqual(["001_init", "002_disconnect", "003_accounts", "004_records"]);
       // Chạy lại lần hai: không chạy file nào thêm, không lỗi.
       const secondRun = await migrate(pool);
       expect(secondRun).toEqual([]);
       const appliedAgain = await pool.query(
         `SELECT COUNT(*) AS n FROM schema_migrations`,
       );
-      expect(Number(appliedAgain.rows[0].n)).toBe(3);
+      expect(Number(appliedAgain.rows[0].n)).toBe(4);
     } finally {
       await pool.end();
     }

@@ -91,6 +91,10 @@ export const ERROR_VI: Record<string, string> = {
   "bad-time-control": "Thể thức không hợp lệ.",
   "already-queued": "Bạn đang chờ tìm trận rồi.",
   "already-playing-rated": "Bạn đang chơi một ván tính Elo rồi.",
+  "invalid-moves": "Nước đi không hợp lệ.",
+  "invalid-name": "Tên kỳ thủ không hợp lệ.",
+  "invalid-notes": "Ghi chú không hợp lệ.",
+  "rate-limited": "Bạn thao tác quá nhanh, thử lại sau ít lâu.",
 };
 
 export function errorToVi(code: string | null): string {

@@ -1,6 +1,7 @@
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type pg from "pg";
-import { categoryForTimeControl } from "@co-vua/shared";
+import { categoryForTimeControl, ChessGame } from "@co-vua/shared";
 import {
   AccountError,
   createSession,
@@ -50,6 +51,168 @@ function checkAuthRateLimit(ip: string): boolean {
   }
   bucket.count += 1;
   return bucket.count <= 10;
+}
+
+function checkRateLimitBucket(
+  buckets: Map<string, AuthRateBucket>,
+  ip: string,
+  max: number,
+): boolean {
+  const now = Date.now();
+  let bucket = buckets.get(ip);
+  if (!bucket || now - bucket.windowStart > 60000) {
+    bucket = { count: 0, windowStart: now };
+    buckets.set(ip, bucket);
+  }
+  bucket.count += 1;
+  return bucket.count <= max;
+}
+
+/** Giới hạn tạo biên bản: 10 lần/phút/IP (map trong bộ nhớ). */
+const recordCreateRateBuckets = new Map<string, AuthRateBucket>();
+
+/** Giới hạn sửa/xóa biên bản: 20 lần/phút/IP, chung cho PUT và DELETE. */
+const recordWriteRateBuckets = new Map<string, AuthRateBucket>();
+
+function checkRecordCreateRateLimit(ip: string): boolean {
+  return checkRateLimitBucket(recordCreateRateBuckets, ip, 10);
+}
+
+function checkRecordWriteRateLimit(ip: string): boolean {
+  return checkRateLimitBucket(recordWriteRateBuckets, ip, 20);
+}
+
+export interface SharedRecord {
+  id: string;
+  whiteName: string;
+  blackName: string;
+  event: string;
+  round: string;
+  board: string;
+  result: string;
+  moves: string[];
+  timeControlId: string;
+  gameDate: string | null;
+  notes: string;
+  analysisSummary: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+interface RecordRow {
+  id: string;
+  white_name: string;
+  black_name: string;
+  event: string | null;
+  round: string | null;
+  board: string | null;
+  result: string | null;
+  moves: unknown;
+  time_control: string | null;
+  game_date: string | null;
+  notes: string;
+  analysis_summary: unknown;
+  created_at: Date;
+}
+
+function rowToSharedRecord(row: RecordRow): SharedRecord {
+  const moves =
+    Array.isArray(row.moves)
+      ? (row.moves as unknown[]).map((m) => String(m))
+      : [];
+  const summary = row.analysis_summary;
+  return {
+    id: row.id,
+    whiteName: row.white_name,
+    blackName: row.black_name,
+    event: row.event ?? "",
+    round: row.round ?? "",
+    board: row.board ?? "",
+    result: row.result ?? "*",
+    moves,
+    timeControlId: row.time_control ?? "",
+    gameDate: row.game_date,
+    notes: row.notes,
+    analysisSummary:
+      summary !== null &&
+      typeof summary === "object" &&
+      !Array.isArray(summary)
+        ? (summary as Record<string, unknown>)
+        : null,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+async function findRecord(
+  pool: pg.Pool,
+  id: string,
+): Promise<RecordRow | null> {
+  const { rows } = await pool.query(
+    `SELECT id, white_name, black_name, event, round, board, result,
+            moves, time_control, game_date, notes, analysis_summary,
+            created_at
+       FROM records WHERE id = $1`,
+    [id],
+  );
+  return rows.length === 0 ? null : (rows[0] as RecordRow);
+}
+
+function hashDeleteToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+function recordTokenMatches(token: string, hash: string): boolean {
+  return hashDeleteToken(token) === hash;
+}
+
+/** Tên bắt buộc: chuỗi sau trim dài 1..100 ký tự, ngược lại null. */
+function validName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length >= 1 && trimmed.length <= 100 ? trimmed : null;
+}
+
+/**
+ * Chuỗi tùy chọn: undefined/null -> "", chuỗi sau trim dài <= max
+ * thì trả chuỗi đã trim, ngược lại null (không hợp lệ).
+ */
+function validOptionalString(value: unknown, max: number): string | null {
+  if (value === undefined || value === null) return "";
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length <= max ? trimmed : null;
+}
+
+function validNotes(value: unknown): string | null {
+  if (value === undefined || value === null) return "";
+  if (typeof value !== "string") return null;
+  return value.length <= 2000 ? value : null;
+}
+
+const RECORD_RESULTS: ReadonlySet<string> = new Set([
+  "1-0",
+  "0-1",
+  "1/2-1/2",
+  "*",
+]);
+
+const GAME_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Chơi lại danh sách SAN bằng ChessGame: ném lỗi khi có nước sai luật. */
+function validateMoves(moves: unknown): string[] | null {
+  if (
+    !Array.isArray(moves) ||
+    moves.length === 0 ||
+    moves.length > 1000 ||
+    !moves.every((m) => typeof m === "string")
+  ) {
+    return null;
+  }
+  try {
+    ChessGame.fromMoves(moves as string[]);
+  } catch {
+    return null;
+  }
+  return moves as string[];
 }
 
 function sendJson(
@@ -241,8 +404,8 @@ export async function handleRest(
 
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, X-Record-Token",
     });
     res.end();
     return true;
@@ -515,6 +678,273 @@ export async function handleRest(
         createdAt: new Date(row.createdAt).toISOString(),
       },
     });
+    return true;
+  }
+
+  // GET /api/records — mới nhất lên đầu, ?limit= mặc định 100, tối đa 100.
+  if (req.method === "GET" && path === "/api/records") {
+    const rawLimit = Number(url.searchParams.get("limit") ?? "100");
+    const limit = Number.isFinite(rawLimit)
+      ? Math.min(100, Math.max(1, Math.floor(rawLimit)))
+      : 100;
+    const { rows } = await pool.query(
+      `SELECT id, white_name, black_name, event, round, board, result,
+              moves, time_control, game_date, notes, analysis_summary,
+              created_at
+         FROM records ORDER BY created_at DESC LIMIT $1`,
+      [limit],
+    );
+    const totalRows = await pool.query(
+      `SELECT count(*)::int AS n FROM records`,
+    );
+    sendJson(res, 200, {
+      records: (rows as RecordRow[]).map(rowToSharedRecord),
+      total: (totalRows.rows[0] as { n: number }).n,
+    });
+    return true;
+  }
+
+  // POST /api/records — tạo biên bản chung.
+  if (req.method === "POST" && path === "/api/records") {
+    if (!checkRecordCreateRateLimit(ip)) {
+      sendJson(res, 429, { error: "rate-limited" });
+      return true;
+    }
+    let body: unknown;
+    try {
+      body = await readJsonBody(req);
+    } catch {
+      sendJson(res, 400, { error: "invalid-json" });
+      return true;
+    }
+    const b = (body ?? {}) as Record<string, unknown>;
+    const whiteName = validName(b["whiteName"]);
+    const blackName = validName(b["blackName"]);
+    if (whiteName === null || blackName === null) {
+      sendJson(res, 400, { error: "invalid-name" });
+      return true;
+    }
+    const event = validOptionalString(b["event"], 100);
+    const round = validOptionalString(b["round"], 100);
+    const board = validOptionalString(b["board"], 100);
+    if (event === null) {
+      sendJson(res, 400, { error: "invalid-event" });
+      return true;
+    }
+    if (round === null) {
+      sendJson(res, 400, { error: "invalid-round" });
+      return true;
+    }
+    if (board === null) {
+      sendJson(res, 400, { error: "invalid-board" });
+      return true;
+    }
+    const result =
+      typeof b["result"] === "string" && RECORD_RESULTS.has(b["result"])
+        ? b["result"]
+        : null;
+    if (result === null) {
+      sendJson(res, 400, { error: "invalid-result" });
+      return true;
+    }
+    const moves = validateMoves(b["moves"]);
+    if (moves === null) {
+      sendJson(res, 400, { error: "invalid-moves" });
+      return true;
+    }
+    const notes = validNotes(b["notes"]);
+    if (notes === null) {
+      sendJson(res, 400, { error: "invalid-notes" });
+      return true;
+    }
+    const timeControlId = validOptionalString(b["timeControlId"], 50);
+    if (timeControlId === null) {
+      sendJson(res, 400, { error: "invalid-time-control" });
+      return true;
+    }
+    let gameDate: string | null = null;
+    if (b["gameDate"] !== undefined && b["gameDate"] !== null && b["gameDate"] !== "") {
+      if (typeof b["gameDate"] !== "string" || !GAME_DATE_RE.test(b["gameDate"])) {
+        sendJson(res, 400, { error: "invalid-game-date" });
+        return true;
+      }
+      gameDate = b["gameDate"];
+    }
+    const id = randomUUID();
+    const deleteToken = randomBytes(32).toString("hex");
+    const { rows } = await pool.query(
+      `INSERT INTO records
+         (id, white_name, black_name, event, round, board, result,
+          moves, time_control, game_date, notes, analysis_summary,
+          delete_token_hash)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, NULL, $12)
+       RETURNING id, white_name, black_name, event, round, board, result,
+                 moves, time_control, game_date, notes, analysis_summary,
+                 created_at`,
+      [
+        id,
+        whiteName,
+        blackName,
+        event,
+        round,
+        board,
+        result,
+        JSON.stringify(moves),
+        timeControlId,
+        gameDate,
+        notes,
+        hashDeleteToken(deleteToken),
+      ],
+    );
+    sendJson(res, 201, {
+      record: rowToSharedRecord(rows[0] as RecordRow),
+      deleteToken,
+    });
+    return true;
+  }
+
+  // GET /api/records/:id
+  const recordMatch = path.match(/^\/api\/records\/([^/]+)$/);
+  if (recordMatch) {
+    let recordId = "";
+    try {
+      recordId = decodeURIComponent(recordMatch[1] as string);
+    } catch {
+      sendJson(res, 404, { error: "record-not-found" });
+      return true;
+    }
+
+    if (req.method === "GET") {
+      const row = await findRecord(pool, recordId);
+      if (!row) {
+        sendJson(res, 404, { error: "record-not-found" });
+        return true;
+      }
+      sendJson(res, 200, { record: rowToSharedRecord(row) });
+      return true;
+    }
+
+    if (req.method === "DELETE") {
+      if (!checkRecordWriteRateLimit(ip)) {
+        sendJson(res, 429, { error: "rate-limited" });
+        return true;
+      }
+      const row = await findRecord(pool, recordId);
+      if (!row) {
+        sendJson(res, 404, { error: "record-not-found" });
+        return true;
+      }
+      // Token ở header X-Record-Token, hoặc trong body (field token).
+      let token: string | null = null;
+      const headerToken = req.headers["x-record-token"];
+      if (typeof headerToken === "string" && headerToken !== "") {
+        token = headerToken;
+      } else {
+        let body: unknown = {};
+        try {
+          body = await readJsonBody(req);
+        } catch {
+          sendJson(res, 400, { error: "invalid-json" });
+          return true;
+        }
+        const b = (body ?? {}) as Record<string, unknown>;
+        token = typeof b["token"] === "string" ? b["token"] : null;
+      }
+      const { rows: hashRows } = await pool.query(
+        `SELECT delete_token_hash FROM records WHERE id = $1`,
+        [recordId],
+      );
+      const hash = (hashRows[0] as { delete_token_hash: string })
+        .delete_token_hash;
+      if (!token || !recordTokenMatches(token, hash)) {
+        sendJson(res, 403, { error: "forbidden" });
+        return true;
+      }
+      await pool.query(`DELETE FROM records WHERE id = $1`, [recordId]);
+      sendJson(res, 200, { ok: true });
+      return true;
+    }
+  }
+
+  // PUT /api/records/:id/notes và /api/records/:id/summary
+  const recordSubMatch = path.match(/^\/api\/records\/([^/]+)\/(notes|summary)$/);
+  if (req.method === "PUT" && recordSubMatch) {
+    if (!checkRecordWriteRateLimit(ip)) {
+      sendJson(res, 429, { error: "rate-limited" });
+      return true;
+    }
+    let recordId = "";
+    try {
+      recordId = decodeURIComponent(recordSubMatch[1] as string);
+    } catch {
+      sendJson(res, 404, { error: "record-not-found" });
+      return true;
+    }
+    const action = recordSubMatch[2] as string;
+    const row = await findRecord(pool, recordId);
+    if (!row) {
+      sendJson(res, 404, { error: "record-not-found" });
+      return true;
+    }
+    let body: unknown;
+    try {
+      body = await readJsonBody(req);
+    } catch {
+      sendJson(res, 400, { error: "invalid-json" });
+      return true;
+    }
+    const b = (body ?? {}) as Record<string, unknown>;
+    if (action === "notes") {
+      const headerToken = req.headers["x-record-token"];
+      const token =
+        typeof headerToken === "string" && headerToken !== ""
+          ? headerToken
+          : typeof b["token"] === "string"
+            ? b["token"]
+            : null;
+      const { rows: hashRows } = await pool.query(
+        `SELECT delete_token_hash FROM records WHERE id = $1`,
+        [recordId],
+      );
+      const hash = (hashRows[0] as { delete_token_hash: string })
+        .delete_token_hash;
+      if (!token || !recordTokenMatches(token, hash)) {
+        sendJson(res, 403, { error: "forbidden" });
+        return true;
+      }
+      const notes = validNotes(b["notes"]);
+      if (notes === null) {
+        sendJson(res, 400, { error: "invalid-notes" });
+        return true;
+      }
+      const { rows } = await pool.query(
+        `UPDATE records SET notes = $2 WHERE id = $1
+         RETURNING id, white_name, black_name, event, round, board, result,
+                   moves, time_control, game_date, notes, analysis_summary,
+                   created_at`,
+        [recordId, notes],
+      );
+      sendJson(res, 200, { record: rowToSharedRecord(rows[0] as RecordRow) });
+      return true;
+    }
+    // summary: không cần token (kết quả engine, tính lại xác định).
+    const summary = b["summary"];
+    if (
+      summary === null ||
+      typeof summary !== "object" ||
+      Array.isArray(summary)
+    ) {
+      sendJson(res, 400, { error: "invalid-summary" });
+      return true;
+    }
+    const { rows } = await pool.query(
+      `UPDATE records SET analysis_summary = $2::jsonb WHERE id = $1
+       RETURNING id, white_name, black_name, event, round, board, result,
+                 moves, time_control, game_date, notes, analysis_summary,
+                 created_at`,
+      [recordId, JSON.stringify(summary)],
+    );
+    sendJson(res, 200, { record: rowToSharedRecord(rows[0] as RecordRow) });
     return true;
   }
 

@@ -98,6 +98,17 @@ async function setTheme(page, theme) {
   await page.waitForTimeout(400);
 }
 
+/** Chuyển sang tab "Máy này" (danh sách local) ở /records. */
+async function clickLocalTab(page) {
+  const button = page.getByRole("button", { name: "Máy này", exact: true });
+  if ((await button.count()) > 0) {
+    await button.first().click();
+  } else {
+    await page.getByRole("tab", { name: "Máy này", exact: true }).first().click();
+  }
+  await page.waitForTimeout(400);
+}
+
 const server = startProcess("node", ["dist/index.js"], "apps/server", {
   DATABASE_URL: databaseUrl(),
   PORT: "3001",
@@ -142,6 +153,7 @@ try {
   log("trang chủ có link Biên bản đã lưu", (await homeLink.count()) === 1);
   await homeLink.click();
   await page.waitForURL(`${WEB}/records`);
+  await clickLocalTab(page);
   const emptyState = await page.locator(".status-box").textContent();
   log(
     "danh sách trống hiện trạng thái rỗng khi chưa có biên bản",
@@ -183,11 +195,11 @@ try {
 
   // (3) Lưu biên bản kèm ghi chú; chống lưu trùng.
   await page.locator("#record-notes").fill("Ván mở màn giải FCL.");
-  await page.getByRole("button", { name: "Lưu biên bản", exact: true }).click();
+  await page.getByRole("button", { name: "Lưu trên máy này", exact: true }).click();
   await page.waitForTimeout(500);
   const savedMsg = await page.locator(".record-saved").textContent();
   const saveBtnText = await page
-    .getByRole("button", { name: "Đã lưu biên bản", exact: true })
+    .getByRole("button", { name: "Đã lưu trên máy này", exact: true })
     .count();
   log(
     "lưu xong báo đã lưu rõ ràng, nút đổi thành Đã lưu biên bản, có link Xem biên bản",
@@ -203,6 +215,7 @@ try {
 
   // (4) Danh sách hiện đúng tên / kết quả / điểm.
   await page.goto(`${WEB}/records`);
+  await clickLocalTab(page);
   const rowText = await page.locator(".record-row").first().textContent();
   log(
     "danh sách hiện đúng An – Bình, kết quả 0-1, điểm 0 – 1, giải FCL",
@@ -325,6 +338,7 @@ try {
     .last()
     .click();
   await page.waitForURL(`${WEB}/records`, { timeout: 10000 });
+  await clickLocalTab(page);
   const emptyAfter = await page.locator(".status-box").textContent();
   log(
     "xóa biên bản xong danh sách về trạng thái rỗng",
@@ -352,7 +366,7 @@ try {
     ["d8", "h4"],
   ]);
   await page.locator(".result-banner").waitFor({ state: "visible", timeout: 10000 });
-  await page.getByRole("button", { name: "Lưu biên bản", exact: true }).click();
+  await page.getByRole("button", { name: "Lưu trên máy này", exact: true }).click();
   await page.waitForTimeout(400);
   await page.getByRole("link", { name: "Xem biên bản", exact: true }).click();
   await page.waitForURL(/\/records\//, { timeout: 10000 });
@@ -365,7 +379,7 @@ try {
 
   await setTheme(page, "light");
   await page.goto(`${WEB}/records`);
-  await page.waitForTimeout(400);
+  await clickLocalTab(page);
   log("danh sách 1440 light không tràn ngang", (await overflowX(page)) <= 0, `tràn ${await overflowX(page)}px`);
   await page.screenshot({ path: `${OUT}records-list-1440-light.png` });
   await page.goto(shotUrl);
@@ -384,12 +398,12 @@ try {
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}record-detail-summary-1440-dark.png` });
   await page.goto(`${WEB}/records`);
-  await page.waitForTimeout(400);
+  await clickLocalTab(page);
   await page.screenshot({ path: `${OUT}records-list-1440-dark.png` });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${WEB}/records`);
-  await page.waitForTimeout(400);
+  await clickLocalTab(page);
   const ov390List = await overflowX(page);
   log("danh sách 390px không tràn ngang", ov390List <= 0, `tràn ${ov390List}px`);
   await page.screenshot({ path: `${OUT}records-list-390-dark.png` });
@@ -400,7 +414,7 @@ try {
   await page.screenshot({ path: `${OUT}record-detail-390-dark.png`, fullPage: true });
   await setTheme(page, "light");
   await page.goto(`${WEB}/records`);
-  await page.waitForTimeout(400);
+  await clickLocalTab(page);
   await page.screenshot({ path: `${OUT}records-list-390-light.png` });
   await page.goto(shotUrl);
   await page.waitForTimeout(400);

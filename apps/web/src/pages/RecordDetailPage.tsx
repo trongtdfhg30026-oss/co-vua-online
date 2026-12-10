@@ -12,10 +12,17 @@ import { formatDateTimeVi } from "../lib/format";
 import {
   SUMMARY_LABEL_ORDER,
   deleteRecord,
+  deleteSharedRecord,
   downloadRecordPgn,
   findRecord,
+  getRecordToken,
+  getSharedRecord,
+  removeRecordToken,
+  sharedToGameRecord,
   summaryFromAnalysis,
   updateRecord,
+  updateSharedNotes,
+  updateSharedSummary,
   type GameRecord,
 } from "../lib/records";
 
@@ -37,6 +44,7 @@ export function RecordDetailPage(): React.JSX.Element {
   const navigate = useNavigate();
   const location = useLocation();
   const [record, setRecord] = useState<GameRecord | null>(null);
+  const [isShared, setIsShared] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [ply, setPly] = useState(0);
   const [notes, setNotes] = useState("");
@@ -46,13 +54,39 @@ export function RecordDetailPage(): React.JSX.Element {
   );
   const [deleteOpen, setDeleteOpen] = useState(false);
 
+  // Ưu tiên biên bản trên máy này; không có thì thử biên bản chung
+  // trên server (mới nhất từ PlayPage "Lưu chung").
   useEffect(() => {
+    let cancelled = false;
     const found = findRecord(id);
-    setRecord(found);
-    setNotes(found?.notes ?? "");
-    setPly(found?.sans.length ?? 0);
-    setNotesSaved(false);
-    setLoaded(true);
+    if (found) {
+      setRecord(found);
+      setIsShared(false);
+      setNotes(found.notes);
+      setPly(found.sans.length);
+      setNotesSaved(false);
+      setLoaded(true);
+      return;
+    }
+    setLoaded(false);
+    void getSharedRecord(id).then((res) => {
+      if (cancelled) return;
+      if (res.ok) {
+        const gameRecord = sharedToGameRecord(res.data.record);
+        setRecord(gameRecord);
+        setIsShared(true);
+        setNotes(gameRecord.notes);
+        setPly(gameRecord.sans.length);
+      } else {
+        setRecord(null);
+        setIsShared(false);
+      }
+      setNotesSaved(false);
+      setLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   const fullGame = useMemo(() => {
@@ -82,6 +116,10 @@ export function RecordDetailPage(): React.JSX.Element {
     lastVerbose !== undefined
       ? { from: lastVerbose.from, to: lastVerbose.to }
       : null;
+
+  /** Biên bản trên máy này sửa/xóa tự do; biên bản chung chỉ trình
+      duyệt đã lưu (giữ delete token) mới sửa ghi chú / xóa được. */
+  const hasToken = !isShared || getRecordToken(id) !== null;
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
@@ -129,16 +167,32 @@ export function RecordDetailPage(): React.JSX.Element {
   if (record.board) metaParts.push(`Bàn ${record.board}`);
   const summary = record.analysisSummary ?? null;
 
-  function handleAnalysisDone(analysis: GameAnalysis): void {
+  async function handleAnalysisDone(analysis: GameAnalysis): Promise<void> {
     if (!record) return;
+    const summary = summaryFromAnalysis(analysis);
+    if (isShared) {
+      const res = await updateSharedSummary(record.id, summary);
+      if (res.ok) setRecord(sharedToGameRecord(res.data.record));
+      return;
+    }
     const res = updateRecord(record.id, {
-      analysisSummary: summaryFromAnalysis(analysis),
+      analysisSummary: summary,
     });
     if (res.ok) setRecord(res.value);
   }
 
-  function handleSaveNotes(): void {
+  async function handleSaveNotes(): Promise<void> {
     if (!record) return;
+    if (isShared) {
+      const token = getRecordToken(record.id);
+      if (!token) return;
+      const res = await updateSharedNotes(record.id, notes, token);
+      if (res.ok) {
+        setRecord(sharedToGameRecord(res.data.record));
+        setNotesSaved(true);
+      }
+      return;
+    }
     const res = updateRecord(record.id, { notes });
     if (res.ok) {
       setRecord(res.value);
@@ -146,8 +200,16 @@ export function RecordDetailPage(): React.JSX.Element {
     }
   }
 
-  function handleDelete(): void {
+  async function handleDelete(): Promise<void> {
     if (!record) return;
+    if (isShared) {
+      const token = getRecordToken(record.id);
+      if (!token) return;
+      const res = await deleteSharedRecord(record.id, token);
+      if (res.ok) removeRecordToken(record.id);
+      void navigate("/records");
+      return;
+    }
     deleteRecord(record.id);
     void navigate("/records");
   }
@@ -166,7 +228,7 @@ export function RecordDetailPage(): React.JSX.Element {
         onBack={() => setAnalyzing(false)}
         whitePlayer={{ name: record.whiteName }}
         blackPlayer={{ name: record.blackName }}
-        onAnalysisDone={handleAnalysisDone}
+        onAnalysisDone={(analysis) => void handleAnalysisDone(analysis)}
       />
     );
   }
@@ -250,13 +312,19 @@ export function RecordDetailPage(): React.JSX.Element {
             value={notes}
             maxLength={500}
             placeholder="Ghi chú về ván đấu (không bắt buộc)"
+            disabled={isShared && !hasToken}
             onChange={(event) => {
               setNotes(event.target.value);
               setNotesSaved(false);
             }}
           />
           <div className="record-notes-actions">
-            <button type="button" className="btn btn-secondary btn-small" onClick={handleSaveNotes}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              disabled={isShared && !hasToken}
+              onClick={() => void handleSaveNotes()}
+            >
               <Icon name="save" />
               Lưu ghi chú
             </button>
@@ -266,6 +334,11 @@ export function RecordDetailPage(): React.JSX.Element {
               </span>
             ) : null}
           </div>
+          {isShared && !hasToken ? (
+            <p className="record-analysis-empty">
+              Chỉ trình duyệt đã lưu biên bản này mới sửa được ghi chú.
+            </p>
+          ) : null}
         </div>
         <div className="record-analysis">
           {summary ? (
@@ -345,14 +418,16 @@ export function RecordDetailPage(): React.JSX.Element {
             <Icon name="download" />
             Xuất PGN
           </button>
-          <button
-            type="button"
-            className="btn btn-quiet-danger btn-small"
-            onClick={() => setDeleteOpen(true)}
-          >
-            <Icon name="trash-2" />
-            Xóa biên bản
-          </button>
+          {hasToken ? (
+            <button
+              type="button"
+              className="btn btn-quiet-danger btn-small"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Icon name="trash-2" />
+              Xóa biên bản
+            </button>
+          ) : null}
           <Link className="btn btn-secondary btn-small" to="/records">
             <Icon name="chevron-left" />
             Tất cả biên bản
@@ -366,7 +441,7 @@ export function RecordDetailPage(): React.JSX.Element {
           confirmLabel="Xóa biên bản"
           cancelLabel="Giữ lại"
           danger
-          onConfirm={handleDelete}
+          onConfirm={() => void handleDelete()}
           onCancel={() => setDeleteOpen(false)}
         />
       ) : null}
